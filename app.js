@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=23;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=24;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -15,6 +15,13 @@ handoff:"التسليم لميوز = الفيديو + الكابشن + الها�
 
 const $=s=>document.querySelector(s), chat=$("#chat"), inp=$("#inp");
 const CHIPS=["الأوامر","ومضة: حديث عن الصبر","هانت لاسم آيه (بنت)","عشاق دلوقتي","قصة من هنا مروا","حلقة روح العيلة","المواعيد","القوانين"];
+const WORKP=[["كابشن","اكتبلي كابشن جاهز للنشر"],["هاشتاجات","اكتبلي هاشتاجات مناسبة"],["سكريبت ٣٠ ث","اكتبلي سكريبت ريلز ٣٠ ثانية مشهد مشهد"],["٥ أفكار","اقترحلي ٥ أفكار جديدة"],["٥ عناوين","اقترحلي ٥ عناوين"]];
+async function curPage(){
+ if(!AI.pg){try{const v=await window.VAULT.get("pg");AI.pg=(v&&K.pages[v])?String(v):"wamda"}catch(e){AI.pg="wamda"}}
+ const id=(AI.pg&&K.pages[AI.pg])?AI.pg:Object.keys(K.pages)[0];
+ const p=K.pages[id];
+ return {id:id,name:p.name,kind:p.kind};
+}
 function addMe(t){const d=document.createElement("div");d.className="msg me";d.textContent=t;chat.appendChild(d);scroll();save()}
 function addBot(t){const d=document.createElement("div");d.className="msg bot";d.innerHTML=t;chat.appendChild(d);scroll();save()}
 function addPkg(title,blocks){const d=document.createElement("div");d.className="pkg";d.innerHTML="<h3>"+title+"</h3>";blocks.forEach(b=>{const w=document.createElement("div");w.className="blk";w.textContent=b.t;d.appendChild(w);if(b.copy!==false){const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.dataset.cp=b.t;d.appendChild(c)}});chat.appendChild(d);scroll();save()}
@@ -78,6 +85,13 @@ addEventListener("DOMContentLoaded",()=>{
  load();
  if(!chat.children.length){addBot("أهلاً يا ديشا، أنا مساعد ديشا، مساعدك الشخصي لشغل الصفحات — مجاني وليك انت بس.\n\nافهم أوامر محددة دلوقتي: باكدجات فيديوهات جاهزة لومضة وهانت وعشاق وقصص من هنا مروا، وقواعد ومواعيد الصفحات.\n\nاكتب «الأوامر» أو دوس على اقتراح تحت.")}
  CHIPS.forEach(c=>{const b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=()=>{send(c)};$("#chips").appendChild(b)});
+ const pgBtn=document.createElement("button");pgBtn.className="chip";pgBtn.style.background="#005c4b";pgBtn.style.fontWeight="700";
+ const paintPg=async()=>{try{const p=await curPage();pgBtn.textContent="الصفحة: "+p.name}catch(e){pgBtn.textContent="الصفحة"}};
+ pgBtn.onclick=async()=>{const ks=Object.keys(K.pages);const p=await curPage();const nx=ks[(ks.indexOf(p.id)+1)%ks.length];AI.pg=nx;try{await window.VAULT.put("pg",nx)}catch(e){};paintPg()};
+ paintPg();$("#chips").appendChild(pgBtn);
+ WORKP.forEach(w=>{const b=document.createElement("button");b.className="chip";b.textContent=w[0];
+  b.onclick=async()=>{const p=await curPage();send(w[1]+" لصفحة «"+p.name+"» ("+p.kind+") بنفس قواعدها ولهجتها، ومختصر.")};
+  $("#chips").appendChild(b)});
  $("#send").onclick=()=>send(); inp.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
  $("#kbBtn").onclick=()=>{$("#kb").classList.add("open");buildKb()};
  $("#kb").onclick=e=>{if(e.target.id==="kb"||e.target.id==="kbClose")$("#kb").classList.remove("open")};
@@ -232,7 +246,7 @@ async function aiStream(model,body,onDelta){
  if(!r.ok||!r.body){let j={};try{j=await r.json()}catch(e){};return {r:r,j:j,txt:""}}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",txt="";
  while(true){
-  let ck;try{ck=await rd.read()}catch(e){break}
+  let ck;try{ck=await Promise.race([rd.read(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("idle")),25000))])}catch(e){try{rd.cancel()}catch(_){};break}
   if(ck.done)break;
   buf+=dec.decode(ck.value,{stream:true});
   let i;
@@ -268,7 +282,7 @@ async function aiCall(parts,contents,onDelta){
    for(let attempt=0;attempt<2;attempt++){
     try{
      if(onDelta){const s=await aiStream(model,mk(fast),onDelta);r=s.r;j=s.j;txt=s.txt}
-     else{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast))});try{j=await r.json()}catch(e){}}
+     else{const ac=(typeof AbortController!=="undefined")?new AbortController():null;const to=setTimeout(()=>{try{if(ac)ac.abort()}catch(e){}},45000);try{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast)),signal:ac?ac.signal:undefined})}finally{clearTimeout(to)};try{j=await r.json()}catch(e){}}
     }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,50));r=null;break}
     if(r&&r.ok)break;
     if(fast&&r&&r.status===400&&/thinking/i.test(JSON.stringify(j||{}))){fast=false;continue}
