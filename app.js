@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=9;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=15;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -84,7 +84,7 @@ addEventListener("DOMContentLoaded",()=>{
  if(location.hash==="#demo")demo();
 });
 function send(preset){const v=preset||inp.value;if(!v.trim())return;addMe(v);if(!preset)inp.value="";setTimeout(()=>reply(v),350)}
-function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc)}
+function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc);const vr=document.createElement("div");vr.className="sec";vr.style.background="none";vr.style.color="#8696a0";vr.style.fontSize="12px";vr.textContent="الإصدار "+APP_V;b.appendChild(vr)}
 
 
 /* ===== WhatsApp-style attachments + voice notes. كله متخزن على موبايلك بس (IndexedDB) ومبيترفعش لأي حتة ===== */
@@ -153,7 +153,7 @@ const MSG_EMPTY="مقدرتش أفهم الرد. جرب تصيغ كلامك بط
 const MSG_NOKEY="مش فاهم الأمر ده من الأوامر الجاهزة. لو عايز إجابة على أي سؤال بالعربي، دوس على «الذكاء» فوق وحط مفتاح جوجل المجاني مرة واحدة (مجاني ومن غير كارت)، وبعدها هرد على أي كلام تكتبه.";
 const AUDIO_PROMPT="دي رسالة صوتية من ديشا. اسمعها كويس وافهم اللي اتقال فيها. ردّ بالشكل ده بالظبط ومفيش أي كلام تاني:\nالسمع: (نص اللي قاله بالعامية المصرية زي ما هو، من غير زيادة ولا شرح)\nالرد: (ردك عليه كمساعد ديشا بنفس أسلوبك وقواعد الشغل اللي فوق)";
 function aiLoadKey(){return (async()=>{try{AI.key=await window.VAULT.get("gk")}catch(e){}})()}
-const MODELS=["gemini-2.5-flash","gemini-2.0-flash","gemini-2.0-flash-lite","gemini-1.5-flash"];
+const MODELS=["gemini-3.5-flash","gemini-3.1-flash-lite","gemini-2.5-flash","gemini-2.0-flash"];
 const EP=m=>"https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent";
 AI.bad={};AI.last=null;
 function aiOrder(){const ok=MODELS.filter(m=>!AI.bad[m]);return ok.length?ok:MODELS.slice(0,1)}
@@ -175,10 +175,10 @@ function aiDetail(r,j){
  return s}
 function addBotErr(msg,detail){
  const d=addBotRaw(msg);
- const b=document.createElement("button");b.className="copy";b.textContent="تفاصيل";b.style.marginTop="5px";
- const p=document.createElement("div");p.style.cssText="display:none;margin-top:6px;font-size:11px;color:#8696a0;direction:ltr;text-align:left;word-break:break-word";
+ const b=document.createElement("button");b.className="copy det";b.textContent="تفاصيل";b.style.marginTop="5px";
+ b.setAttribute("onclick","var q=this.parentElement.querySelector('.detbody');if(q){q.style.display=(q.style.display==='none'||!q.style.display)?'block':'none'}");
+ const p=document.createElement("div");p.className="detbody";p.style.cssText="display:none;margin-top:6px;font-size:11px;color:#8696a0;direction:ltr;text-align:left;word-break:break-word";
  p.textContent=detail||"";
- b.onclick=()=>{p.style.display=p.style.display==="none"?"block":"none"};
  d.appendChild(document.createElement("br"));d.appendChild(b);d.appendChild(p);scroll();save();return d}
 async function aiCall(parts,contents){
  let last=null;
@@ -332,4 +332,22 @@ addEventListener("DOMContentLoaded",()=>{
   }catch(e){say("حصل استثناء: "+String((e&&e.message)||e))}
  };
  $("#aiDel").onclick=async()=>{await window.VAULT.put("gk","");AI.key=null;AI.model=null;AI.bad={};$("#aiSt").textContent="اتمسح"};
+});
+
+/* تفاصيل: تفويض على الشات كله عشان يشتغل حتى في الرسايل المحفوظة اللي رجعت من الذاكرة */
+document.addEventListener("DOMContentLoaded",()=>{
+ const c=document.getElementById("chat");if(!c)return;
+ c.addEventListener("click",e=>{
+  let t=e.target;while(t&&t!==c&&!(t.classList&&t.classList.contains("det")))t=t.parentElement;
+  if(t&&t!==c&&t.classList&&t.classList.contains("det")){
+   const p=t.parentElement&&t.parentElement.querySelector(".detbody");
+   if(p){p.style.display=(p.style.display==="none"||!p.style.display)?"block":"none"}
+  }
+ });
+ /* تنبيه لو فيه نسخة أحدث على السيرفر */
+ setTimeout(async()=>{try{
+  const r=await fetch("ver.txt?x="+Date.now(),{cache:"no-store"});
+  if(!r.ok)return;const t=(await r.text()).trim();const n=parseInt(t,10);
+  if(n&&n>APP_V){const d=document.createElement("div");d.className="msg bot";d.style.background="#3a2f1b";d.style.color="#ffcc80";d.textContent="فيه نسخة أحدث من التطبيق ("+n+"). اقفل التطبيق خالص وافتحه تاني عشان تيجي.";chat.appendChild(d);scroll()}
+ }catch(e){}},1500);
 });
