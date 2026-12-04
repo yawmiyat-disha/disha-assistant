@@ -8,7 +8,7 @@ let KEY=null,SALT=null,timer=null;
 async function derive(pw,salt){const m=await crypto.subtle.importKey("raw",E.encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:ITER,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function enc(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,E.encode(data));return {i:b64(iv),c:b64(c)}}
 async function dec(key,o){return D.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(o.i)},key,ub(o.c)))}
-window.VAULT={saveChat(html){clearTimeout(timer);timer=setTimeout(async()=>{if(!KEY)return;try{const o=await enc(KEY,html);localStorage.setItem("dc",JSON.stringify(o))}catch(e){}},400)}};
+window.VAULT={async put(n,val){if(!KEY)throw 0;localStorage.setItem("dk_"+n,val?JSON.stringify(await enc(KEY,val)):"")},async get(n){const c=localStorage.getItem("dk_"+n);if(!c||!KEY)return null;try{return await dec(KEY,JSON.parse(c))}catch(e){return null}},saveChat(html){clearTimeout(timer);timer=setTimeout(async()=>{if(!KEY)return;try{const o=await enc(KEY,html);localStorage.setItem("dc",JSON.stringify(o))}catch(e){}},400)}};
 
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open("disha-vault",1);q.onupgradeneeded=()=>q.result.createObjectStore("a");q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 async function idbPut(k,v){const d=await idb();return new Promise((r,j)=>{const t=d.transaction("a","readwrite");t.objectStore("a").put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})}
@@ -54,7 +54,7 @@ async function main(){
   const stored=localStorage.getItem("dv");
   if(stored){
     const v=JSON.parse(stored);ask("مساعد ديشا","اكتب كلمة السر عشان تفتح.",false);
-    const go=async()=>{err();$("#lockGo").disabled=true;try{const k=await derive($("#lp1").value,ub(v.s));const js=await dec(k,v);KEY=k;SALT=v.s;await openChat();run(js);initAssets()}catch(e){err("كلمة السر غلط");$("#lockGo").disabled=false}};
+    const go=async()=>{err();$("#lockGo").disabled=true;try{const k=await derive($("#lp1").value,ub(v.s));let js=await dec(k,v);KEY=k;SALT=v.s;const um=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(um){try{const r=await fetch("app.enc",{cache:"no-store"});const o=await r.json();const k1=await crypto.subtle.importKey("raw",fromUrl(um[1]),"AES-GCM",false,["decrypt"]);const nj=await dec(k1,o);const e2=await enc(k,nj);localStorage.setItem("dv",JSON.stringify({s:v.s,i:e2.i,c:e2.c}));js=nj}catch(e){}history.replaceState(null,"",location.pathname)}await openChat();run(js);initAssets()}catch(e){err("كلمة السر غلط");$("#lockGo").disabled=false}};
     $("#lockGo").onclick=go;$("#lp1").onkeydown=e=>{if(e.key==="Enter")go()};return}
   const m=location.hash.match(/k=([A-Za-z0-9_-]+)/);
   if(!m){ask("مساعد ديشا","التطبيق ده مقفول. افتحه مرة واحدة من اللينك الأول اللي اتبعتلك عشان تختار كلمة السر.",false);$("#lockGo").style.display="none";$("#lp1").style.display="none";return}
