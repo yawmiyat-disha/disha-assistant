@@ -1,4 +1,4 @@
-const C="disha-v7",F=["./","index.html","vault.js","manifest.webmanifest","4-i192.png","5-i512.png","6-imask.png"];
+const C="disha-v8",F=["./","index.html","manifest.webmanifest","4-i192.png","5-i512.png","6-imask.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));
-self.addEventListener("fetch",e=>{const u=e.request.url;if(e.request.method!=="GET"||/app\.enc|a\.enc|\.bin|googleapis/.test(u))return;e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)))});
+self.addEventListener("activate",e=>e.waitUntil((async()=>{const ks=await caches.keys();const upgraded=ks.some(k=>k!==C);await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));await clients.claim();if(upgraded){const cs=await clients.matchAll({type:"window"});cs.forEach(c=>{try{c.navigate(c.url)}catch(e){}})}})()));
+self.addEventListener("fetch",e=>{const u=e.request.url;if(e.request.method!=="GET"||/app\.enc|a\.enc|\.bin|googleapis/.test(u))return;e.respondWith(fetch(e.request,{cache:"no-store"}).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)))});
