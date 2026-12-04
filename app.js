@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=21;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=22;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -335,13 +335,13 @@ async function ttsPick(){
  const c=ids.slice().sort((a,b)=>aiVer(b)-aiVer(a));
  return (c.length?c:TTS_FB).slice(0,4)
 }
-async function ttsCall(text,voice){
+async function ttsCall(text,voice,sig){
  AI.ttsTries=[];
  const cands=await ttsPick();let last=null;
  for(const m of cands){
   const body={contents:[{role:"user",parts:[{text:text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}};
   let r=null,j={};
-  try{r=await fetch(MURL(m),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body)})}
+  try{r=await fetch(MURL(m),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body),signal:sig})}
   catch(e){AI.ttsTries.push(m+" -> network");continue}
   try{j=await r.json()}catch(e){}
   if(r.ok){
@@ -373,11 +373,11 @@ async function voiceNow(){
  try{const v=await window.VAULT.get("voice");if(v&&String(v).trim()){AI.voice=String(v).trim();return AI.voice}}catch(e){}
  AI.voice="Zephyr";return AI.voice
 }
-async function ttsAudio(text,voice){
+async function ttsAudio(text,voice,sig){
  const v=voice||await voiceNow();
  const key="tts-"+h32(text+"|"+v);
  try{await DB.open();const r=await DB.get(key);if(r&&r.blob)return {blob:r.blob,cached:true,model:r.model||""}}catch(e){}
- const o=await ttsCall(text,v);
+ const o=await ttsCall(text,v,sig);
  if(!o||o.err)return {err:(o&&o.err)||"fail",detail:(o&&o.detail)||"",tries:AI.ttsTries.slice()};
  const blob=new Blob([pcm16wav(o.data,o.rate)],{type:"audio/wav"});
  try{await DB.put(key,{blob:blob,kind:"tts",name:key,model:o.model})}catch(e){}
@@ -393,23 +393,48 @@ async function autoOn(){
  try{const v=await window.VAULT.get("autospk");AI.auto=(String(v)==="1");return AI.auto}catch(e){}
  AI.auto=false;return false
 }
+function chunkText(t){
+ const s=String(t||"").replace(/\s+/g," ").trim();
+ const out=[];let cur="";const cap=()=>out.length?200:90;
+ const push=()=>{const x=cur.trim();if(x){out.push(x)}cur=""};
+ for(const w of s.split(" ")){
+  cur+=(cur?" ":"")+w;
+  if(/[.!?؟…]$/.test(w)&&cur.length>=(out.length?40:20)){push()}
+  else if(cur.length>=cap()){push()}
+ }
+ push();
+ return out.length?out:[s];
+}
+function waitEnd(){
+ return new Promise(r=>{const a=__aud;if(!a)return r();
+  let done=false;const fin=()=>{if(!done){done=true;r()}};
+  try{a.onended=fin;a.onerror=fin}catch(e){}
+  setTimeout(fin,15000)})}
 async function ttsPlay(text,btn){
  let vv="";try{vv=await voiceNow()}catch(e){}
  if(!AI.key||vv==="device"){aiSpeak(text);return}
  const old=(btn&&btn.textContent)||"اسمع";
- let tm=null,spoke=false,done=false;
- if(btn){btn.disabled=true;btn.textContent="بيتجهز…";tm=setTimeout(()=>{try{btn.textContent="بيتجهز… جوجل بطيء"}catch(e){}},2500)}
- const fast=setTimeout(()=>{if(!done&&!spoke){spoke=true;try{aiSpeak(text)}catch(e){}}},5000);
- let o={};
- try{o=await ttsAudio(text)}catch(e){o={err:"exception",detail:String((e&&e.message)||e)}}
- done=true;clearTimeout(fast);
- if(tm)clearTimeout(tm);
- if(btn){btn.disabled=false;btn.textContent=old}
- if(o.err){
-  addBotErr("مقدرتش أطلع صوت من Gemini دلوقتي، شغلت صوت الموبايل بدالها.",((o.tries&&o.tries.length)?o.tries.join(" · "):"")+" "+(o.detail||""));
-  if(!spoke)aiSpeak(text);return
+ if(btn){btn.disabled=true;btn.textContent="بيتجهز…"}
+ const chunks=chunkText(text);
+ let spoke=false;
+ for(let i=0;i<chunks.length;i++){
+  const c=chunks[i];
+  const ac=(typeof AbortController!=="undefined")?new AbortController():null;
+  let timedOut=false;
+  const limit=i===0?2000:6000;
+  const tm=setTimeout(()=>{timedOut=true;try{if(ac)ac.abort()}catch(e){}},limit);
+  let o={};
+  try{o=await ttsAudio(c,vv,ac?ac.signal:undefined)}catch(e){o={err:"timeout"}}
+  clearTimeout(tm);
+  if(o&&o.err){
+   if(btn){btn.disabled=false;btn.textContent=old}
+   if(i===0){addBotErr("جوجل اتأخر في الصوت، شغلت صوت الموبايل بدالها.",(o.tries&&o.tries.length)?o.tries.join(" · "):(timedOut?"وقت زاد":"خطأ"))}
+   aiSpeak(chunks.slice(i).join(" "));spoke=true;return
+  }
+  playBlob(o.blob);
+  await waitEnd();
  }
- if(!spoke)playBlob(o.blob);
+ if(btn){btn.disabled=false;btn.textContent=old}
 }
 
 function finalizeBot(d,text){d.textContent=text;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b)}catch(e){}})();return d}
