@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=15;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=16;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -153,10 +153,64 @@ const MSG_EMPTY="مقدرتش أفهم الرد. جرب تصيغ كلامك بط
 const MSG_NOKEY="مش فاهم الأمر ده من الأوامر الجاهزة. لو عايز إجابة على أي سؤال بالعربي، دوس على «الذكاء» فوق وحط مفتاح جوجل المجاني مرة واحدة (مجاني ومن غير كارت)، وبعدها هرد على أي كلام تكتبه.";
 const AUDIO_PROMPT="دي رسالة صوتية من ديشا. اسمعها كويس وافهم اللي اتقال فيها. ردّ بالشكل ده بالظبط ومفيش أي كلام تاني:\nالسمع: (نص اللي قاله بالعامية المصرية زي ما هو، من غير زيادة ولا شرح)\nالرد: (ردك عليه كمساعد ديشا بنفس أسلوبك وقواعد الشغل اللي فوق)";
 function aiLoadKey(){return (async()=>{try{AI.key=await window.VAULT.get("gk")}catch(e){}})()}
-const MODELS=["gemini-3.5-flash","gemini-3.1-flash-lite","gemini-2.5-flash","gemini-2.0-flash"];
-const EP=m=>"https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent";
-AI.bad={};AI.last=null;
-function aiOrder(){const ok=MODELS.filter(m=>!AI.bad[m]);return ok.length?ok:MODELS.slice(0,1)}
+const FALLBACK=["gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash"];
+const MURL=id=>"https://generativelanguage.googleapis.com/v1beta/models/"+id+":generateContent";
+AI.bad={};AI.lastUrl="";AI.disc="";AI.avail=[];AI.tries=[];
+function aiVer(x){const m=String(x).match(/gemini-([\d.]+)/);return m?parseFloat(m[1]):0}
+function aiFilter(ids){
+ const bad=/tts|image|transcribe|computer-use|preview|embedding|aqa|vision/i;
+ const ok=ids.filter(x=>!bad.test(x)&&x!=="gemini-4-argon");
+ const flash=ok.filter(x=>/flash/.test(x));
+ const use=flash.length?flash:ok;
+ return use.slice().sort((a,b)=>aiVer(b)-aiVer(a))}
+async function aiPick(){
+ if(AI.mdl)return AI.mdl;
+ try{const c=await window.VAULT.get("mdl");if(c&&String(c).trim()){AI.mdl=String(c).trim();AI.disc="cached: "+AI.mdl;return AI.mdl}}catch(e){}
+ AI.disc="";AI.avail=[];
+ try{
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",{headers:{"x-goog-api-key":AI.key}});
+  AI.disc="ListModels HTTP "+r.status;
+  let j={};
+  if(r.ok){
+   j=await r.json();
+   const all=(j.models||[]);
+   const gen=all.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>String(m.name).replace(/^models\//,""));
+   AI.avail=aiFilter(gen);
+   AI.disc+=" · "+all.length+" total · "+gen.length+" generateContent · pick="+(AI.avail[0]||"none");
+  }else{
+   try{j=await r.json()}catch(e){}
+   AI.disc+=" · "+((j.error&&j.error.status)||"")+" · "+String((j.error&&j.error.message)||"").slice(0,120);
+  }
+ }catch(e){AI.disc="ListModels exception: "+String((e&&e.message)||e)}
+ const cands=AI.avail.length?AI.avail:FALLBACK;
+ AI.avail=cands;AI.mdl=cands[0];
+ return AI.mdl}
+async function aiCall(parts,contents){
+ AI.tries=[];AI.lastUrl="";
+ let first=null;
+ try{first=await aiPick()}catch(e){AI.disc+=" · pick exception: "+String((e&&e.message)||e)}
+ const cands=(first?[first].concat(AI.avail.filter(x=>x!==first)):FALLBACK.slice()).slice(0,6);
+ let last=null,seen429=false,seen503=false;
+ for(const model of cands){
+  const url=MURL(model);AI.lastUrl=url;
+  const body={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts}]};
+  let r=null,j={};
+  try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body)})}
+  catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,60));continue}
+  try{j=await r.json()}catch(e){}
+  const st=(j&&j.error&&(j.error.status||""))||"";
+  AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,70):""));
+  if(r.ok){AI.mdl=model;try{await window.VAULT.put("mdl",model)}catch(e){};return {r,j,model,url}}
+  last={r,j,model,url};
+  if(r.status===429||st==="RESOURCE_EXHAUSTED"){seen429=true;continue}
+  if(r.status===503||st==="UNAVAILABLE"){seen503=true;continue}
+  if(r.status===404||st==="NOT_FOUND"){continue}
+  return last}
+ if(!last)return {r:null,j:null}
+ if(seen429&&!seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"all candidates quota-limited"}}}}
+ else if(seen503&&!seen429){last={r:{ok:false,status:503},j:{error:{status:"UNAVAILABLE",message:"all candidates busy"}}}}
+ else if(seen429&&seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"quota and busy"}}}}
+ return last}
 function aiText(j){
  const c=(j&&j.candidates&&j.candidates[0])||null;if(!c)return "";
  const fr=c.finishReason||"";if(fr==="SAFETY"||fr==="PROHIBITED_CONTENT"||fr==="BLOCKLIST")return "الكلام ده مقدرش أرد عليه. جرب تصيغه بطريقة تانية.";
@@ -180,20 +234,6 @@ function addBotErr(msg,detail){
  const p=document.createElement("div");p.className="detbody";p.style.cssText="display:none;margin-top:6px;font-size:11px;color:#8696a0;direction:ltr;text-align:left;word-break:break-word";
  p.textContent=detail||"";
  d.appendChild(document.createElement("br"));d.appendChild(b);d.appendChild(p);scroll();save();return d}
-async function aiCall(parts,contents){
- let last=null;
- for(const model of aiOrder()){
-  const body={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts}]};
-  let r,j={};
-  r=await fetch(EP(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body)});
-  try{j=await r.json()}catch(e){}
-  if(r.ok)return {r,j,model};
-  last={r,j,model};
-  const st=(j&&j.error&&j.error.status)||"";
-  const blob=JSON.stringify(j||{});
-  if(r.status===404||st==="NOT_FOUND"||(r.status===400&&/not found|not supported|does not support|unsupported/i.test(blob))){AI.bad[model]=1;continue}
-  return last}
- return last}
 function addBotRaw(t){const d=document.createElement("div");d.className="msg bot";d.textContent=t;chat.appendChild(d);scroll();return d}
 function aiBubble(text){const d=document.createElement("div");d.className="msg bot";d.textContent=text;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.onclick=()=>aiSpeak(text);d.appendChild(document.createElement("br"));d.appendChild(b);chat.appendChild(d);scroll();save();return d}
 function aiSpeak(t){if(!window.speechSynthesis){addBot("المتصفح مش بيدعم الصوت.");return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
@@ -259,7 +299,7 @@ async function askAI(t){
   AI.hist.push({role:"user",parts:[{text:t}]});AI.hist=AI.hist.slice(-10);
   const res=await aiCall(null,AI.hist.slice());
   try{wait.remove()}catch(e){}
-  if(!res||!res.r.ok){AI.hist.pop();addBotErr(aiErrMsg(res&&res.r,res&&res.j),aiDetail(res&&res.r,res&&res.j));AI.busy=false;return}
+  if(!res||!res.r||!res.r.ok){AI.hist.pop();addBotErr(aiErrMsg(res&&res.r,res&&res.j),aiDetail(res&&res.r,res&&res.j));AI.busy=false;return}
   const txt=aiText(res.j);
   if(!txt){AI.hist.pop();addBot(MSG_EMPTY);AI.busy=false;return}
   AI.hist.push({role:"model",parts:[{text:txt}]});aiBubble(txt)
@@ -276,7 +316,7 @@ async function aiVoice(blob){
   if(b64.length>9000000){try{wait.remove()}catch(e){};AI.busy=false;addBot("الرسالة طويلة أوي. سجّل أقل من دقيقتين وجرب تاني.");return}
   const res=await aiCall([{inlineData:{mimeType:mt,data:b64}},{text:AUDIO_PROMPT}],null);
   try{wait.remove()}catch(e){}
-  if(!res||!res.r.ok){
+  if(!res||!res.r||!res.r.ok){
    AI.busy=false;const rr=res&&res.r;
    if(rr&&rr.status===400&&!/API key|API_KEY_INVALID/i.test(JSON.stringify(res.j||{}))){addBotErr("مقدرتش أسمع الرسالة دي. اكتب اللي عايزه كتابة وأنا هرد عليه.",aiDetail(rr,res.j));return}
    addBotErr(aiErrMsg(rr,res&&res.j),aiDetail(rr,res&&res.j));return}
