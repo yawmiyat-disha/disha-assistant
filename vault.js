@@ -40,11 +40,20 @@ function installUI(host){
   if(matchMedia("(display-mode: standalone)").matches)b.style.display="none"}
 const err=t=>$("#lockErr").textContent=t||"";
 function ask(title,text,second){$("#lockT").textContent=title;$("#lockP").textContent=text;$("#lp2").style.display=second?"":"none";$("#lp1").placeholder=second?"اختار كلمة سر":"كلمة السر";$("#lp1").value="";$("#lp2").value="";$("#lp1").focus()}
+
+function patchRec(){
+  const rb=$("#rbar");if(!rb||$("#rsend"))return;
+  const s=document.createElement("button");s.id="rsend";s.textContent="➤";s.setAttribute("aria-label","إرسال");
+  s.style.cssText="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center";
+  rb.appendChild(s);
+  const h=rb.querySelector(".hint");if(h)h.textContent="دوس ➤ للإرسال أو 🗑 للإلغاء";
+  s.addEventListener("click",e=>{e.preventDefault();$("#mic").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}))});
+}
 function run(js){
   try{localStorage.removeItem("disha-app")}catch(e){}
   $("#lock").remove();
   (0,eval)(js);
-  window.__vaultDone=1;window.dispatchEvent(new Event("DOMContentLoaded"));
+  window.__vaultDone=1;window.dispatchEvent(new Event("DOMContentLoaded"));try{patchRec()}catch(e){}
 }
 async function openChat(){try{const c=localStorage.getItem("dc");if(c)window.__chat=await dec(KEY,JSON.parse(c))}catch(e){window.__chat=""}}
 async function main(){
