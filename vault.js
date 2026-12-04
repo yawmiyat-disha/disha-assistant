@@ -46,7 +46,7 @@ function patchRec(){
   const s=document.createElement("button");s.id="rsend";s.textContent="➤";s.setAttribute("aria-label","إرسال");
   s.style.cssText="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center";
   rb.appendChild(s);
-  const h=rb.querySelector(".hint");if(h)h.textContent="دوس ➤ للإرسال أو 🗑 للإلغاء";
+  const h=rb.querySelector(".hint");if(h)h.textContent="دوس على السهم للإرسال أو على السلة للإلغاء";
   s.addEventListener("click",e=>{e.preventDefault();$("#mic").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}))});
 }
 function run(js){
