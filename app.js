@@ -221,6 +221,35 @@ function heardBubble(heard){
   const b=document.createElement("button");b.className="copy";b.textContent="ابعت";
   box.appendChild(i);box.appendChild(b);d.appendChild(box);try{i.focus()}catch(e){}
   b.onclick=()=>{const v=i.value.trim();box.remove();if(!v)return;tx.textContent=v;ed.textContent="اتعدل";ed.disabled=true;addMe("تصحيح: "+v);askAI(v)}}}
+function wavBytes(pcm,sr){
+ const n=pcm.length,bytes=new Uint8Array(44+n*2),v=new DataView(bytes.buffer);
+ const w=(o,s)=>{for(let i=0;i<s.length;i++)bytes[o+i]=s.charCodeAt(i)};
+ w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+ w(36,"data");v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,pcm[i],true);
+ return bytes}
+function b64bytes(u){let s="";const CH=0x8000;for(let i=0;i<u.length;i+=CH){s+=String.fromCharCode.apply(null,u.subarray(i,i+CH))}return btoa(s)}
+async function wavFromBlob(blob){
+ const ab=await blob.arrayBuffer();
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error("no-audiocontext");
+ const ctx=new AC();
+ let buf;
+ try{buf=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.then)p.then(res,rej)})}
+ catch(e){try{await ctx.close()}catch(_){}throw new Error("decode")}
+ const sr=16000,ch=buf.numberOfChannels;
+ const maxFrames=Math.min(buf.length,Math.floor(buf.sampleRate*120));
+ const ratio=buf.sampleRate/sr,outLen=Math.max(1,Math.floor(maxFrames/ratio));
+ const chans=[];for(let c=0;c<ch;c++)chans.push(buf.getChannelData(c));
+ const pcm=new Int16Array(outLen);
+ for(let i=0;i<outLen;i++){
+  const pos=i*ratio,i0=Math.floor(pos),i1=Math.min(i0+1,maxFrames-1),f=pos-i0;
+  let s=0;for(let c=0;c<ch;c++){const d=chans[c];s+=((d[i0]||0)*(1-f)+(d[i1]||0)*f)}
+  s/=ch;s=Math.max(-1,Math.min(1,s));pcm[i]=s<0?s*0x8000:s*0x7fff}
+ try{await ctx.close()}catch(_){}
+ return wavBytes(pcm,sr)}
 function blobB64(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result);res(s.slice(s.indexOf(",")+1))};fr.onerror=rej;fr.readAsDataURL(b)})}
 async function askAI(t){
  if(!AI.key){addBot(MSG_NOKEY);return}
@@ -241,8 +270,9 @@ async function aiVoice(blob){
  if(AI.busy){addBot("لسه برد على اللي قبله. ابعت الصوت تاني بعد لحظة.");return}
  AI.busy=true;const wait=addBotRaw("بسمع الرسالة…");
  try{
-  const mt=((blob&&blob.type)||"audio/webm").split(";")[0];
-  const b64=await blobB64(blob);
+  let mt="audio/wav",b64="";
+  try{const wav=await wavFromBlob(blob);b64=b64bytes(wav)}
+  catch(e){try{wait.remove()}catch(_){};AI.busy=false;addBotErr("مقدرتش أقرا التسجيل ده. جرب تسجل تاني.",String((e&&e.message)||e));return}
   if(b64.length>9000000){try{wait.remove()}catch(e){};AI.busy=false;addBot("الرسالة طويلة أوي. سجّل أقل من دقيقتين وجرب تاني.");return}
   const res=await aiCall([{inlineData:{mimeType:mt,data:b64}},{text:AUDIO_PROMPT}],null);
   try{wait.remove()}catch(e){}
