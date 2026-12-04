@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=24;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=25;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -98,7 +98,27 @@ addEventListener("DOMContentLoaded",()=>{
  if(location.hash==="#demo")demo();
 });
 function send(preset){const v=preset||inp.value;if(!v.trim())return;addMe(v);if(!preset)inp.value="";setTimeout(()=>reply(v),350)}
-function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc);const au=document.createElement("div");au.className="sec";
+function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc); const bk=document.createElement("div");bk.className="sec";
+ bk.innerHTML="<h4>النسخة الاحتياطية</h4>";
+ const bkw=document.createElement("div");bkw.style.cssText="font-size:11.5px;color:#ffcc80;line-height:1.8;margin-bottom:8px";bkw.textContent="الملف فيه شاتك وإعداداتك ومفتاح جوجل بتاعك. خليه على موبايلك ومتبعتوش لحد.";bk.appendChild(bkw);
+ const bkr=document.createElement("div");bkr.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px";
+ const be=document.createElement("button");be.className="copy";be.style.marginTop="0";be.textContent="نزّل نسخة";
+ const bi=document.createElement("button");bi.className="copy";bi.style.marginTop="0";bi.textContent="استرجع من ملف";
+ const fin=document.createElement("input");fin.type="file";fin.accept="application/json,.json";fin.style.display="none";
+ bkr.appendChild(be);bkr.appendChild(bi);bkr.appendChild(fin);bk.appendChild(bkr);
+ const bst=document.createElement("div");bst.style.cssText="font-size:11.5px;color:#8696a0;line-height:1.8";bk.appendChild(bst);
+ be.onclick=async()=>{be.disabled=true;bst.style.color="#8696a0";bst.textContent="بجهز الملف…";
+  try{const nm=await bkExport();bst.style.color="#00a884";bst.textContent="اتنزل: "+nm}catch(e){bst.style.color="#ff8a80";bst.textContent="مقدرتش أعمل النسخة: "+String((e&&e.message)||e)}
+  be.disabled=false};
+ bi.onclick=()=>{fin.value="";fin.click()};
+ fin.onchange=()=>{const f=fin.files&&fin.files[0];if(!f)return;
+  bst.style.color="#8696a0";bst.textContent="بقرا الملف…";
+  const fr=new FileReader();
+  fr.onload=async()=>{const msg=await bkImport(String(fr.result||""));bst.textContent=msg;bst.style.color=msg.indexOf("اتسترجع")===0?"#00a884":"#ff8a80";if(msg.indexOf("اتسترجع")===0)setTimeout(()=>{try{location.reload()}catch(e){}},1200)};
+  fr.onerror=()=>{bst.style.color="#ff8a80";bst.textContent="مقدرتش أقرا الملف."};
+  fr.readAsText(f)};
+ b.appendChild(bk);
+ const au=document.createElement("div");au.className="sec";
  au.innerHTML="<h4>الصوت</h4>";
  const hn=document.createElement("div");hn.style.cssText="font-size:12px;color:#ffcc80;line-height:1.8;margin-bottom:8px";hn.textContent=TTS_HONEST;au.appendChild(hn);
  const tw=document.createElement("div");tw.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:6px";
@@ -334,6 +354,28 @@ function addBotErr(msg,detail,retry){
 function addBotRaw(t){const d=document.createElement("div");d.className="msg bot";d.textContent=t;chat.appendChild(d);scroll();return d}
 
 /* ===== الصوت: Gemini TTS ===== */
+const BKEYS=["gk","voice","autospk","ttswait","pg","mdl","ttsm"];
+function dlFile(name,text){
+ const b=new Blob([text],{type:"application/json"});
+ const u=URL.createObjectURL(b);const a=document.createElement("a");
+ a.href=u;a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{try{a.remove();URL.revokeObjectURL(u)}catch(e){}},2000);
+}
+async function bkExport(){
+ const o={v:1,at:new Date().toISOString(),chat:(document.getElementById("chat")||{}).innerHTML||"",set:{}};
+ for(const k of BKEYS){try{const v=await window.VAULT.get(k);if(v!==null&&v!==undefined&&v!=="")o.set[k]=v}catch(e){}}
+ const d=new Date();const nm="disha-backup-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+ dlFile(nm,JSON.stringify(o));
+ return nm;
+}
+async function bkImport(txt){
+ let o=null;try{o=JSON.parse(txt)}catch(e){return "الملف مش سليم."}
+ if(!o||typeof o!=="object")return "الملف مش سليم.";
+ let n=0;
+ if(o.set&&typeof o.set==="object"){for(const k of BKEYS){if(o.set[k]!==undefined){try{await window.VAULT.put(k,String(o.set[k]));n++}catch(e){}}}}
+ if(typeof o.chat==="string"&&o.chat.length){try{await window.VAULT.saveChat(o.chat)}catch(e){};try{window.__chat=o.chat}catch(e){}}
+ return "اتسترجع "+(n?n+" إعداد":"الشات")+" — هعمل تحديث.";
+}
 const TTSV=[
  {n:"صوت الموبايل",v:"device",d:"صوت الموبايل العربي، بيشتغل فورًا ومن غير إنترنت (الافتراضي)."},
  {n:"صوت ١",v:"Aoede",d:"دافي وهادي، الأقرب لطريقتك في الكلام."},
