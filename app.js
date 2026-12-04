@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=19;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=20;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -304,7 +304,7 @@ const TTSV=[
  {n:"صوت ١",v:"Aoede",d:"دافي وهادي، الأقرب لطريقتك في الكلام."},
  {n:"صوت ٢",v:"Kore",d:"واضح وحازم، مناسب للأوامر والتعليمات."},
  {n:"صوت ٣",v:"Leda",d:"شبابي وخفيف، أسرع شوية."},
- {n:"صوت ٤",v:"Zephyr",d:"ناعم وهادي، مريح في الكلام الطويل."},
+ {n:"صوت ٤",v:"Zephyr",d:"ناعم وهادي، مريح في الكلام الطويل (اللي اخترته)."},
  {n:"صوت ٥",v:"Callirrhoe",d:"دافي وفيه ابتسامة، ودود أكتر."}
 ];
 const TTS_FB=["gemini-2.5-flash-preview-tts","gemini-2.5-pro-preview-tts"];
@@ -357,7 +357,7 @@ function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
 async function voiceNow(){
  if(AI.voice)return AI.voice;
  try{const v=await window.VAULT.get("voice");if(v&&String(v).trim()){AI.voice=String(v).trim();return AI.voice}}catch(e){}
- AI.voice="device";return AI.voice
+ AI.voice="Zephyr";return AI.voice
 }
 async function ttsAudio(text,voice){
  const v=voice||await voiceNow();
@@ -383,17 +383,19 @@ async function ttsPlay(text,btn){
  let vv="";try{vv=await voiceNow()}catch(e){}
  if(!AI.key||vv==="device"){aiSpeak(text);return}
  const old=(btn&&btn.textContent)||"اسمع";
- let tm=null;
+ let tm=null,spoke=false,done=false;
  if(btn){btn.disabled=true;btn.textContent="بيتجهز…";tm=setTimeout(()=>{try{btn.textContent="بيتجهز… جوجل بطيء"}catch(e){}},2500)}
+ const fast=setTimeout(()=>{if(!done&&!spoke){spoke=true;try{aiSpeak(text)}catch(e){}}},5000);
  let o={};
  try{o=await ttsAudio(text)}catch(e){o={err:"exception",detail:String((e&&e.message)||e)}}
+ done=true;clearTimeout(fast);
  if(tm)clearTimeout(tm);
  if(btn){btn.disabled=false;btn.textContent=old}
  if(o.err){
   addBotErr("مقدرتش أطلع صوت من Gemini دلوقتي، شغلت صوت الموبايل بدالها.",((o.tries&&o.tries.length)?o.tries.join(" · "):"")+" "+(o.detail||""));
-  aiSpeak(text);return
+  if(!spoke)aiSpeak(text);return
  }
- playBlob(o.blob);
+ if(!spoke)playBlob(o.blob);
 }
 
 function finalizeBot(d,text){d.textContent=text;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b)}catch(e){}})();return d}
