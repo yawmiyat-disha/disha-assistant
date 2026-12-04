@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=17;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=18;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -17,7 +17,7 @@ const $=s=>document.querySelector(s), chat=$("#chat"), inp=$("#inp");
 const CHIPS=["الأوامر","ومضة: حديث عن الصبر","هانت لاسم آيه (بنت)","عشاق دلوقتي","قصة من هنا مروا","حلقة روح العيلة","المواعيد","القوانين"];
 function addMe(t){const d=document.createElement("div");d.className="msg me";d.textContent=t;chat.appendChild(d);scroll();save()}
 function addBot(t){const d=document.createElement("div");d.className="msg bot";d.innerHTML=t;chat.appendChild(d);scroll();save()}
-function addPkg(title,blocks){const d=document.createElement("div");d.className="pkg";d.innerHTML="<h3>"+title+"</h3>";blocks.forEach(b=>{const w=document.createElement("div");w.className="blk";w.textContent=b.t;d.appendChild(w);if(b.copy!==false){const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.t);c.textContent="اتنسخ ✓";setTimeout(()=>c.textContent="انسخ",1200)};d.appendChild(c)}});chat.appendChild(d);scroll();save()}
+function addPkg(title,blocks){const d=document.createElement("div");d.className="pkg";d.innerHTML="<h3>"+title+"</h3>";blocks.forEach(b=>{const w=document.createElement("div");w.className="blk";w.textContent=b.t;d.appendChild(w);if(b.copy!==false){const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.dataset.cp=b.t;d.appendChild(c)}});chat.appendChild(d);scroll();save()}
 function scroll(){chat.scrollTop=chat.scrollHeight}
 function save(){try{window.VAULT.saveChat(chat.innerHTML)}catch(e){}}
 function load(){try{if(window.__chat)chat.innerHTML=window.__chat}catch(e){}}
@@ -104,8 +104,9 @@ function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).fo
   const ds=document.createElement("span");ds.style.cssText="font-size:11.5px;color:#8696a0;flex:1;line-height:1.6";ds.textContent=vv.d;
   const pb=document.createElement("button");pb.className="copy";pb.style.marginTop="0";pb.textContent="جرب";
   const pk=document.createElement("button");pk.className="copy";pk.style.marginTop="0";pk.textContent="اختار";
-  pb.onclick=async()=>{pb.disabled=true;pb.textContent="…";ds.style.color="#8696a0";
-   const smp="أهلاً يا ديشا، أنا مساعدتك في شغل الصفحات. بصوت شبه صوتك، بس أنا مش إنت.";
+  pb.onclick=async()=>{const smp="أهلاً يا ديشا، أنا مساعدتك في شغل الصفحات. بصوت شبه صوتك، بس أنا مش إنت.";
+   if(vv.v==="device"){aiSpeak(smp);ds.textContent=vv.d+" · صوت الموبايل";return}
+   pb.disabled=true;pb.textContent="…";ds.style.color="#8696a0";
    let o={};try{o=await ttsAudio(smp,vv.v)}catch(e){o={err:"exception"}}
    pb.disabled=false;pb.textContent="جرب";
    if(o.err){ds.textContent=(o.tries&&o.tries.length)?o.tries.join(" · "):"مقدرتش أطلع صوت";ds.style.color="#ff8a80";return}
@@ -176,7 +177,7 @@ addEventListener("DOMContentLoaded",()=>{
 /* ===== المرحلة 2: ذكاء اصطناعي مجاني (Gemini) — شات حر + رسايل صوتية مفهومة. المفتاح متخزن مشفّر على موبايلك بس ===== */
 const AI={key:null,model:null,hist:[],busy:false};
 const AI_WARN="تنبيه: النسخة المجانية من Gemini ممكن جوجل تستخدم الكلام اللي بيتبعتلها في تحسين منتجاتها. متكتبش هنا أي حاجة شخصية أو أسرار. شغل الصفحات بس.";
-const PERSONA="إنتِ «مساعد ديشا»، مساعدة شخصية لمصطفى (ديشا) في شغل صفحات الفيديوهات الدينية. اتكلمي بالعامية المصرية بصيغة المؤنث (أنا مساعدة، بكتب، جاهزة، مقدرش)، قصير ومباشر وودود زي واتساب. ساعده في الأفكار والكابشنز والهاشتاجات وصياغة الباكدجات حسب قواعد الصفحات اللي تحت. متخترعش أحاديث أو آيات أو معلومات دينية: لو مش متأكدة قولي كده واطلبي المراجعة. متنفذش أي نشر أو إرسال أو فلوس، دي بإذنه هو بس. لو الكلام شخصي أو سري قوليله ما يكتبهوش هنا. متطلبيش منه بيانات شخصية، ولو كتب حاجة شخصية ردي رد قصير ولفّيه على شغل الصفحات.\n\nقواعد الشغل:\n"+JSON.stringify({pages:K.pages,general:K.general,schedule:K.schedule,handoff:K.handoff});
+const PERSONA="إنتِ «مساعد ديشا»، مساعدة شخصية لمصطفى (ديشا) في شغل صفحات الفيديوهات الدينية. اتكلمي بالعامية المصرية بصيغة المؤنث (أنا مساعدة، بكتب، جاهزة، مقدرش)، قصير ومباشر وودود زي واتساب. ساعده في الأفكار والكابشنز والهاشتاجات وصياغة الباكدجات حسب قواعد الصفحات اللي تحت. متخترعش أحاديث أو آيات أو معلومات دينية: لو مش متأكدة قولي كده واطلبي المراجعة. متنفذش أي نشر أو إرسال أو فلوس، دي بإذنه هو بس. لو الكلام شخصي أو سري قوليله ما يكتبهوش هنا. متطلبيش منه بيانات شخصية، ولو كتب حاجة شخصية ردي رد قصير ولفّيه على شغل الصفحات.\n\nخلّي ردودك قصيرة: من سطرين لأربع سطور، إلا لو هو طلب تفاصيل.\n\nقواعد الشغل:\n"+JSON.stringify({pages:K.pages,general:K.general,schedule:K.schedule,handoff:K.handoff});
 const MSG_RATE="عديت الحد المجاني بتاع جوجل دلوقتي. استنى دقيقة كده وجرب تاني.";
 const MSG_KEY="المفتاح مش شغال. دوس على «الذكاء» فوق وحط مفتاح مجاني جديد من aistudio.google.com.";
 const MSG_NET="النت وقع أو الاتصال اتقطع. اتأكد من النت وجرب تاني.";
@@ -217,23 +218,52 @@ async function aiPick(){
  const cands=AI.avail.length?AI.avail:FALLBACK;
  AI.avail=cands;AI.mdl=cands[0];
  return AI.mdl}
-async function aiCall(parts,contents){
+const SURL=id=>"https://generativelanguage.googleapis.com/v1beta/models/"+id+":streamGenerateContent?alt=sse";
+async function aiStream(model,body,onDelta){
+ const r=await fetch(SURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body)});
+ if(!r.ok||!r.body){let j={};try{j=await r.json()}catch(e){};return {r:r,j:j,txt:""}}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf="",txt="";
+ while(true){
+  let ck;try{ck=await rd.read()}catch(e){break}
+  if(ck.done)break;
+  buf+=dec.decode(ck.value,{stream:true});
+  let i;
+  while((i=buf.indexOf("\n"))>=0){
+   const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+   if(!line||line.indexOf("data:")!==0)continue;
+   const d=line.slice(5).trim();if(!d||d==="[DONE]")continue;
+   let j={};try{j=JSON.parse(d)}catch(e){continue}
+   const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
+   const t=parts.map(p=>p.text||"").join("");
+   if(t){txt+=t;try{onDelta(txt)}catch(e){}}
+  }
+ }
+ return {r:r,j:{},txt:txt}
+}
+async function aiCall(parts,contents,onDelta){
  AI.tries=[];AI.lastUrl="";
  let first=null;
  try{first=await aiPick()}catch(e){AI.disc+=" · pick exception: "+String((e&&e.message)||e)}
  const cands=(first?[first].concat(AI.avail.filter(x=>x!==first)):FALLBACK.slice()).slice(0,6);
  let last=null,seen429=false,seen503=false;
  for(const model of cands){
-  const url=MURL(model);AI.lastUrl=url;
-  const body={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts}]};
-  let r=null,j={};
-  try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(body)})}
-  catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,60));continue}
-  try{j=await r.json()}catch(e){}
+  AI.lastUrl=MURL(model);
+  const mk=fast=>{const b={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts:parts}]};if(fast)b.generationConfig={thinkingConfig:{thinkingBudget:0}};return b};
+  let r=null,j={},txt="",fast=true;
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    if(onDelta){const s=await aiStream(model,mk(fast),onDelta);r=s.r;j=s.j;txt=s.txt}
+    else{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast))});try{j=await r.json()}catch(e){}}
+   }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,60));r=null;break}
+   if(r&&r.ok)break;
+   if(fast&&r&&r.status===400&&/thinking/i.test(JSON.stringify(j||{}))){fast=false;continue}
+   break;
+  }
+  if(!r){continue}
   const st=(j&&j.error&&(j.error.status||""))||"";
-  AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,70):""));
-  if(r.ok){AI.mdl=model;try{await window.VAULT.put("mdl",model)}catch(e){};return {r,j,model,url}}
-  last={r,j,model,url};
+  AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,70):"")+(txt?" · "+txt.length+" حرف":""));
+  if(r.ok){AI.mdl=model;try{await window.VAULT.put("mdl",model)}catch(e){};return {r:r,j:j,model:model,txt:txt}}
+  last={r:r,j:j,model:model};
   if(r.status===429||st==="RESOURCE_EXHAUSTED"){seen429=true;continue}
   if(r.status===503||st==="UNAVAILABLE"){seen503=true;continue}
   if(r.status===404||st==="NOT_FOUND"){continue}
@@ -274,7 +304,8 @@ const TTSV=[
  {n:"صوت ٢",v:"Kore",d:"واضح وحازم، مناسب للأوامر والتعليمات."},
  {n:"صوت ٣",v:"Leda",d:"شبابي وخفيف، أسرع شوية."},
  {n:"صوت ٤",v:"Zephyr",d:"ناعم وهادي، مريح في الكلام الطويل."},
- {n:"صوت ٥",v:"Callirrhoe",d:"دافي وفيه ابتسامة، ودود أكتر."}
+ {n:"صوت ٥",v:"Callirrhoe",d:"دافي وفيه ابتسامة، ودود أكتر."},
+ {n:"صوت ٦",v:"device",d:"صوت الموبايل العربي، أسرع وأخف، ومن غير إنترنت."}
 ];
 const TTS_FB=["gemini-2.5-flash-preview-tts","gemini-2.5-pro-preview-tts"];
 const TTS_HONEST="الصوت ده مش صوتك الأصلي. دي مساعدة بتتكلم بصوت شبه صوتك، والنبرة ممكن تختلف. اللي يسمعها مش هيسمعك إنت.";
@@ -349,7 +380,8 @@ async function autoOn(){
  AI.auto=false;return false
 }
 async function ttsPlay(text,btn){
- if(!AI.key){aiSpeak(text);return}
+ let vv="";try{vv=await voiceNow()}catch(e){}
+ if(!AI.key||vv==="device"){aiSpeak(text);return}
  const old=(btn&&btn.textContent)||"اسمع";
  if(btn){btn.disabled=true;btn.textContent="بجهز الصوت…"}
  let o={};
@@ -362,7 +394,8 @@ async function ttsPlay(text,btn){
  playBlob(o.blob);
 }
 
-function aiBubble(text){const d=document.createElement("div");d.className="msg bot";d.textContent=text;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.onclick=()=>ttsPlay(text,b);d.appendChild(document.createElement("br"));d.appendChild(b);chat.appendChild(d);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b)}catch(e){}})();return d}
+function finalizeBot(d,text){d.textContent=text;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b)}catch(e){}})();return d}
+function aiBubble(text){const d=document.createElement("div");d.className="msg bot";chat.appendChild(d);return finalizeBot(d,text)}
 function aiSpeak(t){if(!window.speechSynthesis){addBot("المتصفح مش بيدعم الصوت.");return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
 function splitHeard(t){
  const lines=String(t).split(/\r?\n/);
@@ -421,16 +454,17 @@ function blobB64(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.
 async function askAI(t){
  if(!AI.key){addBot(MSG_NOKEY);return}
  if(AI.busy){addBot("لسه برد على اللي قبله. استنى لحظة وجرب تاني.");return}
- AI.busy=true;const wait=addBotRaw("بفكر…");
+ AI.busy=true;
+ const d=addBotRaw("بفكر…");
  try{
   AI.hist.push({role:"user",parts:[{text:t}]});AI.hist=AI.hist.slice(-10);
-  const res=await aiCall(null,AI.hist.slice());
-  try{wait.remove()}catch(e){}
-  if(!res||!res.r||!res.r.ok){AI.hist.pop();addBotErr(aiErrMsg(res&&res.r,res&&res.j),aiDetail(res&&res.r,res&&res.j));AI.busy=false;return}
-  const txt=aiText(res.j);
-  if(!txt){AI.hist.pop();addBot(MSG_EMPTY);AI.busy=false;return}
-  AI.hist.push({role:"model",parts:[{text:txt}]});aiBubble(txt)
- }catch(e){try{wait.remove()}catch(_){};try{AI.hist.pop()}catch(_){};addBot(MSG_NET)}
+  const res=await aiCall(null,AI.hist.slice(),txt=>{if(txt&&d.textContent!==txt){d.textContent=txt;scroll()}});
+  if(!res||!res.r||!res.r.ok){try{d.remove()}catch(e){};AI.hist.pop();addBotErr(aiErrMsg(res&&res.r,res&&res.j),aiDetail(res&&res.r,res&&res.j));AI.busy=false;return}
+  const txt=(res.txt&&String(res.txt).trim())?String(res.txt).trim():aiText(res.j);
+  if(!txt){try{d.remove()}catch(e){};AI.hist.pop();addBot(MSG_EMPTY);AI.busy=false;return}
+  AI.hist.push({role:"model",parts:[{text:txt}]});
+  finalizeBot(d,txt);
+ }catch(e){try{d.remove()}catch(_){};try{AI.hist.pop()}catch(_){};addBot(MSG_NET)}
  AI.busy=false}
 async function aiVoice(blob){
  if(!AI.key){addBot("محتاج المفتاح الأول عشان أسمع الرسالة. دوس على «الذكاء» فوق وحط المفتاح المجاني، وبعد كده ابعت الصوت تاني.");return}
@@ -512,10 +546,11 @@ addEventListener("DOMContentLoaded",()=>{
 });
 
 /* تفاصيل: تفويض على الشات كله عشان يشتغل حتى في الرسايل المحفوظة اللي رجعت من الذاكرة */
-document.addEventListener("DOMContentLoaded",()=>{
+const __ready=f=>{if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",f)}else{setTimeout(f,0)}};__ready(()=>{
  const c=document.getElementById("chat");if(!c)return;
  c.addEventListener("click",e=>{
-  let t=e.target;while(t&&t!==c&&!(t.classList&&t.classList.contains("det")))t=t.parentElement;
+  let t=e.target;while(t&&t!==c&&!(t.classList&&(t.classList.contains("det")||t.classList.contains("copy"))))t=t.parentElement;
+  if(t&&t!==c&&t.classList&&t.classList.contains("copy")){if(t.dataset&&t.dataset.speak){ttsPlay(t.dataset.speak,t)}else if(t.dataset&&t.dataset.cp){try{navigator.clipboard&&navigator.clipboard.writeText(t.dataset.cp)}catch(e){};const o=t.textContent;t.textContent="اتنسخ ✓";setTimeout(()=>{t.textContent=o},1200)}return}
   if(t&&t!==c&&t.classList&&t.classList.contains("det")){
    const p=t.parentElement&&t.parentElement.querySelector(".detbody");
    if(p){p.style.display=(p.style.display==="none"||!p.style.display)?"block":"none"}
