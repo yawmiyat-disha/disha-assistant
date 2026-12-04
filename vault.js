@@ -21,7 +21,7 @@ async function initAssets(){
   const pn=document.createElement("div");pn.style.cssText="position:fixed;inset:0;background:#0b141a;z-index:20;display:none;overflow-y:auto;padding:14px;color:#e9edef;font-family:inherit";document.body.appendChild(pn);
   let files=null;
   btn.onclick=async()=>{pn.style.display="block";pn.innerHTML="<p style='color:#8696a0'>بفتح الأصول…</p>";
-    try{if(!files){const o=await idbGet("a");if(!o){pn.innerHTML="<p>مفيش أصول متخزنة.</p>";return}
+    try{if(!files){const o=await idbGet("a");if(!o){pn.innerHTML="<p>الأصول لسه مترفعتش على التطبيق. هتتضاف في التحديث الجاي.</p>";return}
       files=parseTar(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:o.iv},KEY,o.c))).filter(f=>f.name!=="index.json")}
       const tot=files.reduce((a,f)=>a+f.data.length,0);
       pn.innerHTML="<button id='astX' style='background:#202c33;border:none;color:#e9edef;border-radius:8px;padding:4px 12px;font-family:inherit'>✕ قفل</button><h2 style='color:#00a884;font-size:16px;margin:10px 0'>أصول الشغل ("+files.length+" ملف، "+(tot/1048576).toFixed(1)+" MB)</h2><p style='color:#8696a0;font-size:12px;margin-bottom:8px'>كلها متشفرة ومتخزنة على موبايلك بس. دوس على أي ملف عشان تنزله.</p>";
@@ -65,8 +65,7 @@ async function main(){
     const r=await fetch("app.enc",{cache:"no-store"});const o=await r.json();
     const k=await crypto.subtle.importKey("raw",k1,"AES-GCM",false,["decrypt"]);const js=await dec(k,o);
     const salt=crypto.getRandomValues(new Uint8Array(16));const key=await derive(a,salt);const e2=await enc(key,js);
-    const ar=await fetch("a.enc",{cache:"no-store"});const ab=new Uint8Array(await ar.arrayBuffer());
-    const apt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ab.subarray(0,12)},k,ab.subarray(12));const ae=await encBytes(key,apt);await idbPut("a",ae);
+    try{const ar=await fetch("a.enc",{cache:"no-store"});if(ar.ok){const ab=new Uint8Array(await ar.arrayBuffer());const apt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ab.subarray(0,12)},k,ab.subarray(12));const ae=await encBytes(key,apt);await idbPut("a",ae)}}catch(e){}
     localStorage.setItem("dv",JSON.stringify({s:b64(salt),i:e2.i,c:e2.c}));KEY=key;SALT=b64(salt);await openChat();run(js);initAssets()
    }catch(e){err("اللينك ده مش شغال. اطلب لينك جديد.");$("#lockGo").disabled=false}};
   $("#lockGo").onclick=go;$("#lp2").onkeydown=e=>{if(e.key==="Enter")go()};
