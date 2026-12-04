@@ -294,11 +294,42 @@ addEventListener("DOMContentLoaded",()=>{
  const hb=document.createElement("button");hb.textContent="الذكاء";hb.style.cssText="background:none;border:none;color:#8696a0;font-family:inherit;font-size:13px;cursor:pointer;padding:6px 8px";
  $("#kbBtn").parentNode.insertBefore(hb,$("#kbBtn"));
  const pn=document.createElement("div");pn.style.cssText="position:fixed;inset:0;background:#0b141a;z-index:20;display:none;overflow-y:auto;padding:16px;color:#e9edef";
- pn.innerHTML='<button id="aiX" style="background:#202c33;border:none;color:#e9edef;border-radius:8px;padding:4px 12px;font-family:inherit">✕ قفل</button><h2 style="color:#00a884;font-size:16px;margin:12px 0 6px">الذكاء الاصطناعي المجاني (Gemini)</h2><p style="font-size:13px;color:#ffcc80;line-height:1.8;margin-bottom:10px">'+AI_WARN+'</p><p style="font-size:12.5px;color:#8696a0;line-height:1.8;margin-bottom:10px">١. افتح aistudio.google.com واعمل مفتاح API مجاني (من غير كارت).<br>٢. الصقه هنا. بيتخزن مشفّر بكلمة سرك على موبايلك بس، ومش بيتبعت لأي حد غير جوجل لما تسأل.</p><input id="aiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off" style="width:100%;background:#2a3942;border:none;border-radius:12px;padding:11px 14px;color:#e9edef;font-size:15px;outline:none;direction:ltr"><div style="display:flex;gap:8px;margin-top:10px"><button id="aiSave" class="copy" style="padding:6px 18px">حفظ</button><button id="aiDel" class="copy" style="padding:6px 18px;border-color:#e5484d;color:#e5484d">مسح المفتاح</button></div><p id="aiSt" style="font-size:13px;margin-top:10px;color:#7fdbc4"></p>';
+ pn.innerHTML='<button id="aiX" style="background:#202c33;border:none;color:#e9edef;border-radius:8px;padding:4px 12px;font-family:inherit">✕ قفل</button><h2 style="color:#00a884;font-size:16px;margin:12px 0 6px">الذكاء الاصطناعي المجاني (Gemini)</h2><p style="font-size:13px;color:#ffcc80;line-height:1.8;margin-bottom:10px">'+AI_WARN+'</p><p style="font-size:12.5px;color:#8696a0;line-height:1.8;margin-bottom:10px">١. افتح aistudio.google.com واعمل مفتاح API مجاني (من غير كارت).<br>٢. الصقه هنا. بيتخزن مشفّر بكلمة سرك على موبايلك بس، ومش بيتبعت لأي حد غير جوجل لما تسأل.</p><input id="aiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off" style="width:100%;background:#2a3942;border:none;border-radius:12px;padding:11px 14px;color:#e9edef;font-size:15px;outline:none;direction:ltr"><div style="display:flex;gap:8px;margin-top:10px"><button id="aiSave" class="copy" style="padding:6px 18px">حفظ</button><button id="aiDel" class="copy" style="padding:6px 18px;border-color:#e5484d;color:#e5484d">مسح المفتاح</button><button id="aiDiag" class="copy" style="padding:6px 18px;margin-inline-start:8px">تشخيص</button></div><pre id="aiDiagOut" style="white-space:pre-wrap;direction:ltr;text-align:left;font-size:11px;color:#8696a0;background:#202c33;border-radius:8px;padding:8px;margin-top:10px;max-height:260px;overflow:auto;display:none"></pre><p id="aiSt" style="font-size:13px;margin-top:10px;color:#7fdbc4"></p>';
  document.body.appendChild(pn);
  hb.onclick=async()=>{await aiLoadKey();pn.style.display="block";$("#aiSt").textContent=AI.key?"المفتاح متخزن ✓":"مفيش مفتاح لسه"};
  $("#aiX").onclick=()=>pn.style.display="none";
  $("#aiSave").onclick=async()=>{const v=$("#aiKey").value.trim();if(v.length<20){$("#aiSt").textContent="المفتاح قصير، اتأكد إنك نسخته كله";return}
   await window.VAULT.put("gk",v);AI.key=v;AI.model=null;AI.bad={};$("#aiKey").value="";$("#aiSt").textContent="اتحفظ ✓ جرب اسألني أي سؤال";};
+ $("#aiDiag").onclick=async()=>{
+  const out=$("#aiDiagOut");out.style.display="block";const L=[];const say=s=>{L.push(String(s));out.textContent=L.join("\n")};
+  say("بشتغل…");
+  try{
+   let key=(AI.key||"").trim();if(!key){key=($("#aiKey").value||"").trim()}
+   if(!key){say("مفيش مفتاح محفوظ ولا مكتوب. الصق المفتاح فوق الأول.");return}
+   say("المفتاح: "+key.slice(0,6)+"…"+key.slice(-4)+" · طول "+key.length);
+   const U="https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000";
+   say("URL: "+U);
+   const r=await fetch(U,{headers:{"x-goog-api-key":key}});
+   say("ListModels: HTTP "+r.status);
+   let j={};try{j=await r.json()}catch(e){say("الرد مش JSON: "+String((e&&e.message)||e))}
+   if(!r.ok){say("Google: "+((j.error&&j.error.status)||"")+" · "+String((j.error&&j.error.message)||""));return}
+   const all=(j.models||[]);
+   say("عدد الموديلات: "+all.length);
+   const gen=all.filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace(/^models\//,""));
+   const ver=id=>{const m=id.match(/gemini-([\d.]+)/);return m?parseFloat(m[1]):0};
+   gen.sort((x,y)=>ver(y)-ver(x));
+   say("بتدعم generateContent: "+gen.length+" · أول ٣٠:");
+   gen.slice(0,30).forEach(id=>say("• "+id));
+   const probe=gen.slice(0,3);
+   for(const id of probe){
+    try{
+     const pr=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+id+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:"hi"}]}]})});
+     let pj={};try{pj=await pr.json()}catch(e){}
+     say("اختبار "+id+": HTTP "+pr.status+(pj&&pj.error?(" · "+(pj.error.status||"")+" · "+String(pj.error.message||"").slice(0,120)):" · تمام"));
+    }catch(e){say("اختبار "+id+": استثناء · "+String((e&&e.message)||e))}
+   }
+   say("خلص.");
+  }catch(e){say("حصل استثناء: "+String((e&&e.message)||e))}
+ };
  $("#aiDel").onclick=async()=>{await window.VAULT.put("gk","");AI.key=null;AI.model=null;AI.bad={};$("#aiSt").textContent="اتمسح"};
 });
