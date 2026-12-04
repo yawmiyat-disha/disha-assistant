@@ -74,11 +74,11 @@ header p{font-size:12px;color:var(--grn)}
 </header>
 <div id="chat"></div>
 <div id="chips"></div>
-<div id="bar"><div id="rbar"><button id="cancel">🗑</button><span id="rdot"></span><span id="rtime">0:00</span><span class="hint">بيسجل… دوس على الميكروفون تاني للإرسال</span></div><button id="attach" title="إرفاق">📎</button><input type="file" id="file" multiple accept="image/*,video/*,audio/*,*/*" hidden>
+<div id="bar"><div id="rbar"><button id="cancel">🗑</button><span id="rdot"></span><span id="rtime">0:00</span><span class="hint">دوس على السهم للإرسال أو على السلة للإلغاء</span><button id="rsend" aria-label="إرسال" style="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center">➤</button></div><button id="attach" title="إرفاق">📎</button><input type="file" id="file" multiple accept="image/*,video/*,audio/*,*/*" hidden>
   <input id="inp" placeholder="اكتب أمرك هنا…" autocomplete="off">
   <button id="send">➤</button><button id="mic" title="تسجيل صوتي">🎤</button>
 </div>
 <div id="kb"><div id="kbPanel"><button id="kbClose">✕ قفل</button><h2>اللي أنا عارفه عن شغلك</h2><div id="kbBody"></div></div></div>
-<script src="vault.js"></script><script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js")</script>
+<script src="vault.js?v=8"></script><script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js?v=8",{updateViaCache:"none"})</script>
 </body>
 </html>
