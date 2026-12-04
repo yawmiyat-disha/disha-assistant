@@ -42,11 +42,12 @@ const err=t=>$("#lockErr").textContent=t||"";
 function ask(title,text,second){$("#lockT").textContent=title;$("#lockP").textContent=text;$("#lp2").style.display=second?"":"none";$("#lp1").placeholder=second?"اختار كلمة سر":"كلمة السر";$("#lp1").value="";$("#lp2").value="";$("#lp1").focus()}
 
 function patchRec(){
-  const rb=$("#rbar");if(!rb||$("#rsend"))return;
-  const s=document.createElement("button");s.id="rsend";s.textContent="➤";s.setAttribute("aria-label","إرسال");
-  s.style.cssText="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center";
-  rb.appendChild(s);
-  const h=rb.querySelector(".hint");if(h)h.textContent="دوس على السهم للإرسال أو على السلة للإلغاء";
+  const rb=$("#rbar");if(!rb)return;
+  let s=$("#rsend");
+  if(!s){s=document.createElement("button");s.id="rsend";s.textContent="➤";s.setAttribute("aria-label","إرسال");
+    s.style.cssText="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center";rb.appendChild(s);
+    const h=rb.querySelector(".hint");if(h)h.textContent="دوس على السهم للإرسال أو على السلة للإلغاء"}
+  if(s._h)return;s._h=1;
   s.addEventListener("click",e=>{e.preventDefault();$("#mic").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}))});
 }
 function run(js){
