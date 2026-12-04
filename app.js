@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=18;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=19;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -94,7 +94,7 @@ function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).fo
  const paint=v=>{tb.textContent=v?"مفتوح":"مقفول";tb.style.background=v?"#00a884":""};
  autoOn().then(paint);
  tb.onclick=async()=>{const on=await autoOn();AI.auto=!on;try{await window.VAULT.put("autospk",AI.auto?"1":"0")}catch(e){};paint(AI.auto)};
- const st=document.createElement("div");st.style.cssText="font-size:11.5px;color:#8696a0;line-height:1.8;margin:4px 0 10px";st.textContent="الصوت من Gemini. أول مرة بياخد ثانية أو اتنين، وبعد كده بيتخزن على الموبايل ومش بيتحسب تاني. دوس «جرب» تسمع، و«اختار» تخليه صوتي أنا.";au.appendChild(st);
+ const st=document.createElement("div");st.style.cssText="font-size:11.5px;color:#8696a0;line-height:1.8;margin:4px 0 10px";st.textContent="الافتراضي صوت الموبايل: بيشتغل فورًا ومن غير إنترنت. أصوات جوجل أحلى بس أول مرة بتاخد ثانية أو اتنين، وبعدها بتتخزن على الموبايل ومش بتتحسب تاني. دوس «جرب» تسمع، و«اختار» تخليه صوتي أنا.";au.appendChild(st);
  const chosen=document.createElement("div");chosen.style.cssText="font-size:11.5px;color:#00a884;margin-bottom:8px";au.appendChild(chosen);
  const rows=[];
  const paintChosen=async()=>{const cv=await voiceNow();rows.forEach(r=>{const on=(r.v===cv);r.pick.textContent=on?"مختار ✓":"اختار";r.pick.style.background=on?"#00a884":""});const f=TTSV.filter(x=>x.v===cv)[0];chosen.textContent=f?("صوتي دلوقتي: "+f.n):""};
@@ -106,7 +106,7 @@ function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).fo
   const pk=document.createElement("button");pk.className="copy";pk.style.marginTop="0";pk.textContent="اختار";
   pb.onclick=async()=>{const smp="أهلاً يا ديشا، أنا مساعدتك في شغل الصفحات. بصوت شبه صوتك، بس أنا مش إنت.";
    if(vv.v==="device"){aiSpeak(smp);ds.textContent=vv.d+" · صوت الموبايل";return}
-   pb.disabled=true;pb.textContent="…";ds.style.color="#8696a0";
+   pb.disabled=true;pb.textContent="…";ds.style.color="#8696a0";ds.textContent="بنجهز الصوت من جوجل…";
    let o={};try{o=await ttsAudio(smp,vv.v)}catch(e){o={err:"exception"}}
    pb.disabled=false;pb.textContent="جرب";
    if(o.err){ds.textContent=(o.tries&&o.tries.length)?o.tries.join(" · "):"مقدرتش أطلع صوت";ds.style.color="#ff8a80";return}
@@ -300,12 +300,12 @@ function addBotRaw(t){const d=document.createElement("div");d.className="msg bot
 
 /* ===== الصوت: Gemini TTS ===== */
 const TTSV=[
+ {n:"صوت الموبايل",v:"device",d:"صوت الموبايل العربي، بيشتغل فورًا ومن غير إنترنت (الافتراضي)."},
  {n:"صوت ١",v:"Aoede",d:"دافي وهادي، الأقرب لطريقتك في الكلام."},
  {n:"صوت ٢",v:"Kore",d:"واضح وحازم، مناسب للأوامر والتعليمات."},
  {n:"صوت ٣",v:"Leda",d:"شبابي وخفيف، أسرع شوية."},
  {n:"صوت ٤",v:"Zephyr",d:"ناعم وهادي، مريح في الكلام الطويل."},
- {n:"صوت ٥",v:"Callirrhoe",d:"دافي وفيه ابتسامة، ودود أكتر."},
- {n:"صوت ٦",v:"device",d:"صوت الموبايل العربي، أسرع وأخف، ومن غير إنترنت."}
+ {n:"صوت ٥",v:"Callirrhoe",d:"دافي وفيه ابتسامة، ودود أكتر."}
 ];
 const TTS_FB=["gemini-2.5-flash-preview-tts","gemini-2.5-pro-preview-tts"];
 const TTS_HONEST="الصوت ده مش صوتك الأصلي. دي مساعدة بتتكلم بصوت شبه صوتك، والنبرة ممكن تختلف. اللي يسمعها مش هيسمعك إنت.";
@@ -357,7 +357,7 @@ function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);
 async function voiceNow(){
  if(AI.voice)return AI.voice;
  try{const v=await window.VAULT.get("voice");if(v&&String(v).trim()){AI.voice=String(v).trim();return AI.voice}}catch(e){}
- AI.voice=TTSV[0].v;return AI.voice
+ AI.voice="device";return AI.voice
 }
 async function ttsAudio(text,voice){
  const v=voice||await voiceNow();
@@ -383,9 +383,11 @@ async function ttsPlay(text,btn){
  let vv="";try{vv=await voiceNow()}catch(e){}
  if(!AI.key||vv==="device"){aiSpeak(text);return}
  const old=(btn&&btn.textContent)||"اسمع";
- if(btn){btn.disabled=true;btn.textContent="بجهز الصوت…"}
+ let tm=null;
+ if(btn){btn.disabled=true;btn.textContent="بيتجهز…";tm=setTimeout(()=>{try{btn.textContent="بيتجهز… جوجل بطيء"}catch(e){}},2500)}
  let o={};
  try{o=await ttsAudio(text)}catch(e){o={err:"exception",detail:String((e&&e.message)||e)}}
+ if(tm)clearTimeout(tm);
  if(btn){btn.disabled=false;btn.textContent=old}
  if(o.err){
   addBotErr("مقدرتش أطلع صوت من Gemini دلوقتي، شغلت صوت الموبايل بدالها.",((o.tries&&o.tries.length)?o.tries.join(" · "):"")+" "+(o.detail||""));
