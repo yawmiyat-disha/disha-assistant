@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=20;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=21;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -182,20 +182,21 @@ const MSG_RATE="عديت الحد المجاني بتاع جوجل دلوقتي.
 const MSG_KEY="المفتاح مش شغال. دوس على «الذكاء» فوق وحط مفتاح مجاني جديد من aistudio.google.com.";
 const MSG_NET="النت وقع أو الاتصال اتقطع. اتأكد من النت وجرب تاني.";
 const MSG_GEN="جوجل مرجعتش رد دلوقتي. جرب تاني بعد شوية.";
+const MSG_BUSY="جوجل مزحوم دلوقتي على كل الموديلات المجانية. استنى ثانيتين وجرب تاني.";
 const MSG_EMPTY="مقدرتش أفهم الرد. جرب تصيغ كلامك بطريقة تانية.";
 const MSG_NOKEY="مش فاهم الأمر ده من الأوامر الجاهزة. لو عايز إجابة على أي سؤال بالعربي، دوس على «الذكاء» فوق وحط مفتاح جوجل المجاني مرة واحدة (مجاني ومن غير كارت)، وبعدها هرد على أي كلام تكتبه.";
 const AUDIO_PROMPT="دي رسالة صوتية من ديشا. اسمعها كويس وافهم اللي اتقال فيها. ردّ بالشكل ده بالظبط ومفيش أي كلام تاني:\nالسمع: (نص اللي قاله بالعامية المصرية زي ما هو، من غير زيادة ولا شرح)\nالرد: (ردك عليه كمساعد ديشا بنفس أسلوبك وقواعد الشغل اللي فوق)";
 function aiLoadKey(){return (async()=>{try{AI.key=await window.VAULT.get("gk")}catch(e){}})()}
-const FALLBACK=["gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash"];
+const FALLBACK=["gemini-3.8-flash","gemini-3.7-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-2.5-flash","gemini-2.5-flash-lite"];
 const MURL=id=>"https://generativelanguage.googleapis.com/v1beta/models/"+id+":generateContent";
 AI.bad={};AI.lastUrl="";AI.disc="";AI.avail=[];AI.tries=[];
 function aiVer(x){const m=String(x).match(/gemini-([\d.]+)/);return m?parseFloat(m[1]):0}
 function aiFilter(ids){
  const bad=/tts|image|transcribe|computer-use|preview|embedding|aqa|vision/i;
  const ok=ids.filter(x=>!bad.test(x)&&x!=="gemini-4-argon");
- const flash=ok.filter(x=>/flash/.test(x));
- const use=flash.length?flash:ok;
- return use.slice().sort((a,b)=>aiVer(b)-aiVer(a))}
+ const flash=ok.filter(x=>/flash/.test(x)).sort((a,b)=>aiVer(b)-aiVer(a));
+ const rest=ok.filter(x=>!/flash/.test(x)).sort((a,b)=>aiVer(b)-aiVer(a));
+ return flash.concat(rest)}
 async function aiPick(){
  if(AI.mdl)return AI.mdl;
  try{const c=await window.VAULT.get("mdl");if(c&&String(c).trim()){AI.mdl=String(c).trim();AI.disc="cached: "+AI.mdl;return AI.mdl}}catch(e){}
@@ -244,34 +245,44 @@ async function aiCall(parts,contents,onDelta){
  AI.tries=[];AI.lastUrl="";
  let first=null;
  try{first=await aiPick()}catch(e){AI.disc+=" · pick exception: "+String((e&&e.message)||e)}
- const cands=(first?[first].concat(AI.avail.filter(x=>x!==first)):FALLBACK.slice()).slice(0,6);
- let last=null,seen429=false,seen503=false;
- for(const model of cands){
-  AI.lastUrl=MURL(model);
-  const mk=fast=>{const b={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts:parts}]};if(fast)b.generationConfig={thinkingConfig:{thinkingBudget:0}};return b};
-  let r=null,j={},txt="",fast=true;
-  for(let attempt=0;attempt<2;attempt++){
-   try{
-    if(onDelta){const s=await aiStream(model,mk(fast),onDelta);r=s.r;j=s.j;txt=s.txt}
-    else{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast))});try{j=await r.json()}catch(e){}}
-   }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,60));r=null;break}
-   if(r&&r.ok)break;
-   if(fast&&r&&r.status===400&&/thinking/i.test(JSON.stringify(j||{}))){fast=false;continue}
-   break;
+ const all=(first?[first].concat(AI.avail.filter(x=>x!==first)):FALLBACK.slice());
+ const cands=all.slice(0,8);
+ const nap=ms=>new Promise(r=>setTimeout(r,ms));
+ let last=null,seen429=false,seen503=false;const dead={};
+ for(let pass=0;pass<3;pass++){
+  if(pass===1)await nap(900);
+  if(pass===2)await nap(2200);
+  const list=(pass===0?cands:cands.slice(0,3)).filter(m=>!dead[m]);
+  if(!list.length)break;
+  for(const model of list){
+   AI.lastUrl=MURL(model);
+   const mk=fast=>{const b={systemInstruction:{parts:[{text:PERSONA}]},contents:contents||[{role:"user",parts:parts}]};if(fast)b.generationConfig={thinkingConfig:{thinkingBudget:0}};return b};
+   let r=null,j={},txt="",fast=true;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     if(onDelta){const s=await aiStream(model,mk(fast),onDelta);r=s.r;j=s.j;txt=s.txt}
+     else{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast))});try{j=await r.json()}catch(e){}}
+    }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,50));r=null;break}
+    if(r&&r.ok)break;
+    if(fast&&r&&r.status===400&&/thinking/i.test(JSON.stringify(j||{}))){fast=false;continue}
+    break;
+   }
+   if(!r)continue;
+   const st=(j&&j.error&&(j.error.status||""))||"";
+   AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(pass?(" · محاولة "+(pass+1)):"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,50):"")+(txt?" · "+txt.length+" حرف":""));
+   if(r.ok){AI.mdl=model;try{await window.VAULT.put("mdl",model)}catch(e){};return {r:r,j:j,model:model,txt:txt}}
+   last={r:r,j:j,model:model};
+   if(r.status===404||st==="NOT_FOUND"){dead[model]=1;continue}
+   if(r.status===429||st==="RESOURCE_EXHAUSTED"){seen429=true;continue}
+   if(r.status===503||st==="UNAVAILABLE"||r.status>=500){seen503=true;continue}
+   return last;
   }
-  if(!r){continue}
-  const st=(j&&j.error&&(j.error.status||""))||"";
-  AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,70):"")+(txt?" · "+txt.length+" حرف":""));
-  if(r.ok){AI.mdl=model;try{await window.VAULT.put("mdl",model)}catch(e){};return {r:r,j:j,model:model,txt:txt}}
-  last={r:r,j:j,model:model};
-  if(r.status===429||st==="RESOURCE_EXHAUSTED"){seen429=true;continue}
-  if(r.status===503||st==="UNAVAILABLE"){seen503=true;continue}
-  if(r.status===404||st==="NOT_FOUND"){continue}
-  return last}
- if(!last)return {r:null,j:null}
- if(seen429&&!seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"all candidates quota-limited"}}}}
- else if(seen503&&!seen429){last={r:{ok:false,status:503},j:{error:{status:"UNAVAILABLE",message:"all candidates busy"}}}}
- else if(seen429&&seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"quota and busy"}}}}
+  if(!(seen429||seen503))break;
+ }
+ if(!last)return {r:null,j:null};
+ if(seen429&&seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"quota and busy"}}}}
+ else if(seen429){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"all candidates quota-limited"}}}}
+ else if(seen503){last={r:{ok:false,status:503},j:{error:{status:"UNAVAILABLE",message:"all candidates busy"}}}}
  return last}
 function aiText(j){
  const c=(j&&j.candidates&&j.candidates[0])||null;if(!c)return "";
@@ -279,6 +290,7 @@ function aiText(j){
  const p=(c.content&&c.content.parts)||[];return p.map(x=>x.text||"").join("").trim()}
 function aiErrMsg(r,j){
  const st=(j&&j.error&&(j.error.status||""))||"";const body=JSON.stringify(j||{});
+ if(/all candidates (busy|quota)/.test(String((j&&j.error&&j.error.message)||"")))return MSG_BUSY;
  if(r.status===429||/RESOURCE_EXHAUSTED|quota|rate limit/i.test(st))return MSG_RATE;
  if(r.status===401||r.status===403)return MSG_KEY;
  if(r.status===400&&/API key|API_KEY_INVALID|api key/i.test(body))return MSG_KEY;
@@ -289,13 +301,15 @@ function aiDetail(r,j){
  let s="HTTP "+((r&&r.status)||"?");
  if(j&&j.error){s+=" · "+(j.error.status||"")+" · "+String(j.error.message||"").slice(0,180)}
  return s}
-function addBotErr(msg,detail){
+function addBotErr(msg,detail,retry){
  const d=addBotRaw(msg);
  const b=document.createElement("button");b.className="copy det";b.textContent="تفاصيل";b.style.marginTop="5px";
  b.setAttribute("onclick","var q=this.parentElement.querySelector('.detbody');if(q){q.style.display=(q.style.display==='none'||!q.style.display)?'block':'none'}");
  const p=document.createElement("div");p.className="detbody";p.style.cssText="display:none;margin-top:6px;font-size:11px;color:#8696a0;direction:ltr;text-align:left;word-break:break-word";
  p.textContent=detail||"";
- d.appendChild(document.createElement("br"));d.appendChild(b);d.appendChild(p);scroll();save();return d}
+ d.appendChild(document.createElement("br"));d.appendChild(b);d.appendChild(p);
+ if(typeof retry==="function"){const rb=document.createElement("button");rb.className="copy";rb.textContent="جرب تاني";rb.style.marginTop="5px";rb.style.marginInlineStart="6px";rb.onclick=()=>{if(rb.disabled)return;rb.disabled=true;rb.textContent="بحاول…";try{retry()}catch(e){}};d.appendChild(rb)}
+ scroll();save();return d}
 function addBotRaw(t){const d=document.createElement("div");d.className="msg bot";d.textContent=t;chat.appendChild(d);scroll();return d}
 
 /* ===== الصوت: Gemini TTS ===== */
@@ -463,7 +477,7 @@ async function askAI(t){
  try{
   AI.hist.push({role:"user",parts:[{text:t}]});AI.hist=AI.hist.slice(-10);
   const res=await aiCall(null,AI.hist.slice(),txt=>{if(txt&&d.textContent!==txt){d.textContent=txt;scroll()}});
-  if(!res||!res.r||!res.r.ok){try{d.remove()}catch(e){};AI.hist.pop();addBotErr(aiErrMsg(res&&res.r,res&&res.j),aiDetail(res&&res.r,res&&res.j));AI.busy=false;return}
+  if(!res||!res.r||!res.r.ok){try{d.remove()}catch(e){};AI.hist.pop();const msg=aiErrMsg(res&&res.r,res&&res.j);addBotErr(msg,aiDetail(res&&res.r,res&&res.j),()=>askAI(t));AI.busy=false;return}
   const txt=(res.txt&&String(res.txt).trim())?String(res.txt).trim():aiText(res.j);
   if(!txt){try{d.remove()}catch(e){};AI.hist.pop();addBot(MSG_EMPTY);AI.busy=false;return}
   AI.hist.push({role:"model",parts:[{text:txt}]});
