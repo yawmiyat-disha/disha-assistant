@@ -1,4 +1,5 @@
 (()=>{
+const APP_V=9;
 const $=s=>document.querySelector(s),E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s="";u=new Uint8Array(u);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -44,15 +45,17 @@ function ask(title,text,second){$("#lockT").textContent=title;$("#lockP").textCo
 function patchRec(){
   const rb=$("#rbar");if(!rb)return;
   let s=$("#rsend");
-  if(!s){s=document.createElement("button");s.id="rsend";s.textContent="➤";s.setAttribute("aria-label","إرسال");
+  if(!s){s=document.createElement("button");s.id="rsend";s.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M2 21 23 12 2 3l0 7 15 2-15 2z"/></svg>';s.setAttribute("aria-label","إرسال");
     s.style.cssText="width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#fff;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center";rb.appendChild(s);
     const h=rb.querySelector(".hint");if(h)h.textContent="دوس على السهم للإرسال أو على السلة للإلغاء"}
   if(s._h)return;s._h=1;
   s.addEventListener("click",e=>{e.preventDefault();$("#mic").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}))});
 }
-function run(js){
+async function run(stored){
+  let js=stored;
+  try{const r=await fetch("app.js?v="+APP_V,{cache:"no-store"});if(r.ok){const t=await r.text();if(t&&t.length>800)js=t}}catch(e){}
   try{localStorage.removeItem("disha-app")}catch(e){}
-  $("#lock").remove();
+  const lk=$("#lock");if(lk)lk.remove();
   (0,eval)(js);
   window.__vaultDone=1;window.dispatchEvent(new Event("DOMContentLoaded"));try{patchRec()}catch(e){}
 }
@@ -64,7 +67,7 @@ async function main(){
   const stored=localStorage.getItem("dv");
   if(stored){
     const v=JSON.parse(stored);ask("مساعد ديشا","اكتب كلمة السر عشان تفتح.",false);
-    const go=async()=>{err();$("#lockGo").disabled=true;try{const k=await derive($("#lp1").value,ub(v.s));let js=await dec(k,v);KEY=k;SALT=v.s;const um=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(um){try{const r=await fetch("app.enc",{cache:"no-store"});const o=await r.json();const k1=await crypto.subtle.importKey("raw",fromUrl(um[1]),"AES-GCM",false,["decrypt"]);const nj=await dec(k1,o);const e2=await enc(k,nj);localStorage.setItem("dv",JSON.stringify({s:v.s,i:e2.i,c:e2.c}));js=nj}catch(e){}history.replaceState(null,"",location.pathname)}await openChat();run(js);initAssets()}catch(e){err("كلمة السر غلط");$("#lockGo").disabled=false}};
+    const go=async()=>{err();$("#lockGo").disabled=true;try{const k=await derive($("#lp1").value,ub(v.s));let js=await dec(k,v);KEY=k;SALT=v.s;const um=location.hash.match(/k=([A-Za-z0-9_-]+)/);if(um){try{const r=await fetch("app.enc",{cache:"no-store"});const o=await r.json();const k1=await crypto.subtle.importKey("raw",fromUrl(um[1]),"AES-GCM",false,["decrypt"]);const nj=await dec(k1,o);const e2=await enc(k,nj);localStorage.setItem("dv",JSON.stringify({s:v.s,i:e2.i,c:e2.c}));js=nj}catch(e){}history.replaceState(null,"",location.pathname)}await openChat();await run(js);initAssets()}catch(e){err("كلمة السر غلط");$("#lockGo").disabled=false}};
     $("#lockGo").onclick=go;$("#lp1").onkeydown=e=>{if(e.key==="Enter")go()};return}
   const m=location.hash.match(/k=([A-Za-z0-9_-]+)/);
   if(!m){ask("مساعد ديشا","التطبيق ده مقفول. افتحه مرة واحدة من اللينك الأول اللي اتبعتلك عشان تختار كلمة السر.",false);$("#lockGo").style.display="none";$("#lp1").style.display="none";return}
@@ -76,7 +79,7 @@ async function main(){
     const k=await crypto.subtle.importKey("raw",k1,"AES-GCM",false,["decrypt"]);const js=await dec(k,o);
     const salt=crypto.getRandomValues(new Uint8Array(16));const key=await derive(a,salt);const e2=await enc(key,js);
     try{const ar=await fetch("a.enc",{cache:"no-store"});if(ar.ok){const ab=new Uint8Array(await ar.arrayBuffer());const apt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ab.subarray(0,12)},k,ab.subarray(12));const ae=await encBytes(key,apt);await idbPut("a",ae)}}catch(e){}
-    localStorage.setItem("dv",JSON.stringify({s:b64(salt),i:e2.i,c:e2.c}));KEY=key;SALT=b64(salt);await openChat();run(js);initAssets()
+    localStorage.setItem("dv",JSON.stringify({s:b64(salt),i:e2.i,c:e2.c}));KEY=key;SALT=b64(salt);await openChat();await run(js);initAssets()
    }catch(e){err("اللينك ده مش شغال. اطلب لينك جديد.");$("#lockGo").disabled=false}};
   $("#lockGo").onclick=go;$("#lp2").onkeydown=e=>{if(e.key==="Enter")go()};
 }
