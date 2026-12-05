@@ -1,5 +1,5 @@
 (()=>{
-const APP_V=26;
+const APP_V=27;
 const $=s=>document.querySelector(s),E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s="";u=new Uint8Array(u);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
