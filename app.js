@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=26;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=27;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -76,6 +76,42 @@ function ushaqPkg(){
  ]);
 }
 function rulesMsg(p){return "<b>"+p.name+"</b> ("+p.kind+"):\n• "+p.rules.join("\n• ")}
+/* ===== v27: تنسيق الردود الطويلة + طابور الرسايل بدون نت ===== */
+function escH(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function paragraphize(t){
+ const s=String(t).replace(/\r/g,"");
+ if(s.indexOf("\n")>=0||s.length<260)return s;
+ const parts=s.split(/(?<=[.!؟…])\s+/);if(parts.length<3)return s;
+ const out=[];let buf="";
+ for(const p of parts){buf=buf?buf+" "+p:p;if(buf.length>=170){out.push(buf);buf=""}}
+ if(buf)out.push(buf);
+ return out.join("\n\n")}
+function fmtMsg(t){
+ const raw=paragraphize(t);const lines=raw.split("\n");
+ const inl=s=>escH(s).replace(/\*\*([^*\n]{1,90})\*\*/g,"<b>$1</b>");
+ let out="",prevEmpty=true;
+ for(let i=0;i<lines.length;i++){
+  let L=lines[i].trim();
+  if(!L){prevEmpty=true;continue}
+  const isB=/^[-•*]\s+/.test(L);
+  L=L.replace(/^[-•*]\s+/,"");
+  if(out)out+=prevEmpty?"<br><br>":"<br>";
+  out+=(isB?"• ":"")+inl(L);
+  prevEmpty=false;
+ }
+ return out}
+const OQ="oq";
+function oqGet(){try{const a=JSON.parse(localStorage.getItem(OQ)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function oqSet(a){try{localStorage.setItem(OQ,JSON.stringify(a.slice(-15)))}catch(e){}}
+function oqPush(t){const a=oqGet();a.push(t);oqSet(a)}
+function oqFlush(){
+ if(!navigator.onLine)return;
+ const a=oqGet();if(!a.length)return;
+ oqSet([]);
+ addBot("النت رجع. هبعت الرسالة اللي كانت مستنية.");
+ a.forEach((t,i)=>setTimeout(()=>reply(t),400+i*300))}
+addEventListener("online",oqFlush);
+
 function reply(raw){
  const t=raw.trim(), l=t.toLowerCase();
  if(/^(ال)?أوامر|اوامر|ساعدني|مساعدة|help/.test(l)){addBot("أوامرني كده:\n\n<b>ومضة:</b> اكتب «ومضة:» وبعدها الموضوع — أطلعلك باكدج كامل (تقسيم كروت + مواصفات + أوترو + كابشن)\n<b>هانت:</b> «هانت لاسم أحمد (ولد)» أو «(بنت)» — أطلع سطور الدعاء مظبوطة مذكر/مؤنث\n<b>عشاق:</b> «عشاق دلوقتي» — باكدج حسب الوقت (ليل/نهار)\n<b>قصة:</b> «قصة من هنا مروا» — قواعد القصص\n<b>روح العيلة:</b> «حلقة روح العيلة»\n<b>معلومات:</b> «المواعيد»، «القوانين»، «الصفحات»\n\nكل اللي أطلعه جاهز يتنسخ ويتبعت لدنيا أو ميوز — ومفيش نشر من غير إذنك.");return}
@@ -114,7 +150,9 @@ addEventListener("DOMContentLoaded",()=>{
  $("#kb").onclick=e=>{if(e.target.id==="kb"||e.target.id==="kbClose")$("#kb").classList.remove("open")};
  if(location.hash==="#demo")demo();
 });
-function send(preset){const v=preset||inp.value;if(!v.trim())return;addMe(v);if(!preset)inp.value="";setTimeout(()=>reply(v),350)}
+function send(preset){const v=preset||inp.value;if(!v.trim())return;
+ if(!navigator.onLine){addMe(v);if(!preset)inp.value="";oqPush(v.trim());addBot("مفيش نت دلوقتي. سجلت الرسالة وهرد عليها أول ما النت يرجع لوحده.");return}
+ addMe(v);if(!preset)inp.value="";setTimeout(()=>reply(v),350)}
 function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc); const bk=document.createElement("div");bk.className="sec";
  bk.innerHTML="<h4>النسخة الاحتياطية</h4>";
  const bkw=document.createElement("div");bkw.style.cssText="font-size:11.5px;color:#ffcc80;line-height:1.8;margin-bottom:8px";bkw.textContent="الملف فيه شاتك وإعداداتك ومفتاح جوجل بتاعك. خليه على موبايلك ومتبعتوش لحد.";bk.appendChild(bkw);
@@ -306,7 +344,7 @@ async function aiCall(parts,contents,onDelta){
  const all=(first?[first].concat(AI.avail.filter(x=>x!==first)):FALLBACK.slice());
  const cands=all.slice(0,6);
  const nap=ms=>new Promise(r=>setTimeout(r,ms));
- let last=null,seen429=false,seen503=false;const dead={};
+ let last=null,seen429=false,seen503=false,net=0;const dead={};
  for(let pass=0;pass<3;pass++){
   if(pass===1)await nap(600);
   if(pass===2)await nap(1500);
@@ -320,11 +358,12 @@ async function aiCall(parts,contents,onDelta){
     try{
      if(onDelta){const s=await aiStream(model,mk(fast),onDelta);r=s.r;j=s.j;txt=s.txt}
      else{const ac=(typeof AbortController!=="undefined")?new AbortController():null;const to=setTimeout(()=>{try{if(ac)ac.abort()}catch(e){}},45000);try{r=await fetch(MURL(model),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":AI.key},body:JSON.stringify(mk(fast)),signal:ac?ac.signal:undefined})}finally{clearTimeout(to)};try{j=await r.json()}catch(e){}}
-    }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,50));r=null;break}
+    }catch(e){AI.tries.push(model+" -> network · "+String((e&&e.message)||e).slice(0,50));r=null;net=1;break}
     if(r&&r.ok)break;
     if(fast&&r&&r.status===400&&/thinking/i.test(JSON.stringify(j||{}))){fast=false;continue}
     break;
    }
+   if(net)break;
    if(!r)continue;
    const st=(j&&j.error&&(j.error.status||""))||"";
    AI.tries.push(model+" -> "+r.status+(st?" "+st:"")+(pass?(" · محاولة "+(pass+1)):"")+(j&&j.error&&j.error.message?" · "+String(j.error.message).slice(0,50):"")+(txt?" · "+txt.length+" حرف":""));
@@ -335,9 +374,10 @@ async function aiCall(parts,contents,onDelta){
    if(r.status===503||st==="UNAVAILABLE"||r.status>=500){seen503=true;continue}
    return last;
   }
+  if(net)break;
   if(!(seen429||seen503))break;
  }
- if(!last)return {r:null,j:null};
+ if(!last)return net?{r:{ok:false,status:0},j:{error:{status:"NET",message:"network"}},net:true}:{r:null,j:null};
  if(seen429&&seen503){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"quota and busy"}}}}
  else if(seen429){last={r:{ok:false,status:429},j:{error:{status:"RESOURCE_EXHAUSTED",message:"all candidates quota-limited"}}}}
  else if(seen503){last={r:{ok:false,status:503},j:{error:{status:"UNAVAILABLE",message:"all candidates busy"}}}}
@@ -347,6 +387,7 @@ function aiText(j){
  const fr=c.finishReason||"";if(fr==="SAFETY"||fr==="PROHIBITED_CONTENT"||fr==="BLOCKLIST")return "الكلام ده مقدرش أرد عليه. جرب تصيغه بطريقة تانية.";
  const p=(c.content&&c.content.parts)||[];return p.map(x=>x.text||"").join("").trim()}
 function aiErrMsg(r,j){
+ if(r&&(r.status===0))return MSG_NET;
  const st=(j&&j.error&&(j.error.status||""))||"";const body=JSON.stringify(j||{});
  if(/all candidates (busy|quota)/.test(String((j&&j.error&&j.error.message)||"")))return MSG_BUSY;
  if(r.status===429||/RESOURCE_EXHAUSTED|quota|rate limit/i.test(st))return MSG_RATE;
@@ -356,6 +397,7 @@ function aiErrMsg(r,j){
  return MSG_GEN}
 const MSG_MODEL="الموديل ده مش متاح للمفتاح بتاعك. جرب تاني بعد شوية أو حط مفتاح تاني من «الذكاء».";
 function aiDetail(r,j){
+ if(r&&r.status===0)return "مفيش اتصال بالنت";
  let s="HTTP "+((r&&r.status)||"?");
  if(j&&j.error){s+=" · "+(j.error.status||"")+" · "+String(j.error.message||"").slice(0,180)}
  return s}
@@ -532,7 +574,7 @@ async function ttsPlay(text,btn){
  if(btn){btn.disabled=false;btn.textContent=old}
 }
 
-function finalizeBot(d,text){d.textContent=text;stamp(d);const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
+function finalizeBot(d,text){const sT=String(text);if(sT.length>320||(sT.length>200&&/\n/.test(sT))){d.innerHTML=fmtMsg(sT)}else{d.textContent=sT};stamp(d);const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
 function aiBubble(text){const d=document.createElement("div");d.className="msg bot";chat.appendChild(d);return finalizeBot(d,text)}
 function aiSpeak(t){if(!window.speechSynthesis){addBot("المتصفح مش بيدعم الصوت.");return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
 function splitHeard(t){
@@ -597,12 +639,12 @@ async function askAI(t){
  try{
   AI.hist.push({role:"user",parts:[{text:t}]});AI.hist=AI.hist.slice(-10);
   const res=await aiCall(null,AI.hist.slice(),txt=>{if(txt&&d.textContent!==txt){d.textContent=txt;scroll()}});
-  if(!res||!res.r||!res.r.ok){try{d.remove()}catch(e){};AI.hist.pop();const msg=aiErrMsg(res&&res.r,res&&res.j);addBotErr(msg,aiDetail(res&&res.r,res&&res.j),()=>askAI(t));AI.busy=false;return}
+  if(!res||!res.r||(res.r&&!res.r.ok)){try{d.remove()}catch(e){};AI.hist.pop();const msg=aiErrMsg(res&&res.r,res&&res.j);addBotErr(msg,aiDetail(res&&res.r,res&&res.j),()=>askAI(t));AI.busy=false;return}
   const txt=(res.txt&&String(res.txt).trim())?String(res.txt).trim():aiText(res.j);
   if(!txt){try{d.remove()}catch(e){};AI.hist.pop();addBot(MSG_EMPTY);AI.busy=false;return}
   AI.hist.push({role:"model",parts:[{text:txt}]});
   finalizeBot(d,txt);
- }catch(e){try{d.remove()}catch(_){};try{AI.hist.pop()}catch(_){};addBot(MSG_NET)}
+ }catch(e){try{d.remove()}catch(_){};try{AI.hist.pop()}catch(_){};const de=String((e&&e.message)||e);if(!navigator.onLine){oqPush(t);addBot("النت قطع وأنا برد. سجلت رسالتك وهبعت الرد أول ما النت يرجع.")}else{addBotErr(MSG_NET,de,()=>askAI(t))}}
  AI.busy=false}
 async function aiVoice(blob){
  if(!AI.key){addBot("محتاج المفتاح الأول عشان أسمع الرسالة. دوس على «الذكاء» فوق وحط المفتاح المجاني، وبعد كده ابعت الصوت تاني.");return}
