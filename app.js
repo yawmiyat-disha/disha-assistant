@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=28;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=29;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -480,7 +480,6 @@ function addBotErr(msg,detail,retry){
  d.appendChild(document.createElement("br"));d.appendChild(b);d.appendChild(p);
  if(typeof retry==="function"){const rb=document.createElement("button");rb.className="copy";rb.textContent="جرب تاني";rb.style.marginTop="5px";rb.style.marginInlineStart="6px";rb.onclick=()=>{if(rb.disabled)return;rb.disabled=true;rb.textContent="بحاول…";try{retry()}catch(e){}};d.appendChild(rb)}
  scroll();save();return d}
-function addBotRaw(t){const d=document.createElement("div");d.className="msg bot";d.textContent=t;chat.appendChild(d);stamp(d);scroll();return d}
 
 /* ===== الصوت: Gemini TTS ===== */
 const BKEYS=["gk","voice","autospk","ttswait","pg","mdl","ttsm"];
