@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=27;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=28;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -38,13 +38,83 @@ function stamp(el){
   if(!el.querySelector(":scope > .ts")){const sp=document.createElement("span");sp.className="ts";sp.textContent=hhmm(t);el.appendChild(sp)}
  }catch(e){}
 }
-function trimChat(){try{const max=300;while(chat.children.length>max)chat.removeChild(chat.firstElementChild)}catch(e){}}
-function addMe(t){const d=document.createElement("div");d.className="msg me";d.textContent=t;chat.appendChild(d);stamp(d);scroll();save()}
-function addBot(t){const d=document.createElement("div");d.className="msg bot";d.innerHTML=t;chat.appendChild(d);stamp(d);scroll();save()}
-function addPkg(title,blocks){const d=document.createElement("div");d.className="pkg";d.innerHTML="<h3>"+title+"</h3>";blocks.forEach(b=>{const w=document.createElement("div");w.className="blk";w.textContent=b.t;d.appendChild(w);if(b.copy!==false){const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.dataset.cp=b.t;d.appendChild(c)}});chat.appendChild(d);stamp(d);scroll();save()}
+/* ===== v28: شات متخزن منظم + نسخة احتياطية مشفرة ===== */
+const CAP_STORE=1000,CAP_DOM=300;
+let HIST=[],SHOW=CAP_DOM;
+function safeRich(x){const e=escH(String(x));return e.replace(/&lt;(\/?)(b|i|br)\s*\/?&gt;/gi,"<$1$2>")}
+function addSpeak(d,t){if(!t)return null;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=t;d.appendChild(document.createElement("br"));d.appendChild(b);return b}
+function botNode(m,quiet){
+ const d=document.createElement("div");d.className="msg bot";
+ if(m.h){d.innerHTML=safeRich(m.h)}else{d.textContent=m.t}
+ if(m.t){d.dataset.raw=m.t;addSpeak(d,m.t)}
+ d.dataset.ts=String(m.ts||Date.now());d._m=m;chat.appendChild(d);
+ if(!quiet){stamp(d);scroll();save()}
+ return d}
+function meNode(m,quiet){const d=document.createElement("div");d.className="msg me";d.textContent=m.t;d.dataset.ts=String(m.ts||Date.now());d._m=m;chat.appendChild(d);if(!quiet){stamp(d);scroll();save()}return d}
+function pkgNode(m,quiet){
+ const d=document.createElement("div");d.className="pkg";
+ const h=document.createElement("h3");h.textContent=(m.p&&m.p.title)||"";d.appendChild(h);
+ ((m.p&&m.p.blocks)||[]).forEach(b=>{const w=document.createElement("div");w.className="blk";w.textContent=String(b.t||"");d.appendChild(w);
+  if(b.copy!==false){const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.dataset.cp=String(b.t||"");d.appendChild(c)}});
+ d.dataset.ts=String(m.ts||Date.now());d._m=m;chat.appendChild(d);
+ if(!quiet){stamp(d);scroll();save()}
+ return d}
+function renderH(m,quiet){if(m.r==="me")return meNode(m,quiet);if(m.r==="pkg")return pkgNode(m,quiet);return botNode(m,quiet)}
+function pushH(m){m.ts=m.ts||Date.now();HIST.push(m);if(HIST.length>CAP_STORE)HIST.splice(0,HIST.length-CAP_STORE);return m}
+function addMe(t){return meNode(pushH({r:"me",t:String(t),ts:Date.now()}))}
+function addBot(t){return botNode(pushH({r:"bot",t:String(t),h:String(t),ts:Date.now()}))}
+function addBotRaw(t){return botNode(pushH({r:"bot",t:String(t),h:"",ts:Date.now()}))}
+function addPkg(title,blocks){return pkgNode(pushH({r:"pkg",ts:Date.now(),p:{title:String(title),blocks:(blocks||[]).map(b=>({t:String(b.t),copy:b.copy!==false}))}}))}
+function trimChat(){try{while(chat.children.length>CAP_DOM+2){const f=chat.firstElementChild;if(!f||f.classList.contains("more"))break;chat.removeChild(f)}}catch(e){}}
+function save(){try{trimChat();let arr=HIST.slice(-CAP_STORE);let js=JSON.stringify(arr);while(js.length>1800000&&arr.length>50){arr=arr.slice(Math.ceil(arr.length*0.25));js=JSON.stringify(arr)}window.VAULT.saveChat(js)}catch(e){}}
+function renderAll(){
+ chat.innerHTML="";
+ const start=Math.max(0,HIST.length-SHOW);
+ HIST.slice(start).forEach(m=>renderH(m,true));
+ [...chat.children].forEach(n=>stamp(n));
+ if(start>0){const b=document.createElement("button");b.className="copy more";b.style.cssText="margin:2px auto 8px";b.textContent="عرض الأقدم ("+start+")";
+  b.onclick=()=>{SHOW+=300;renderAll()};chat.insertBefore(b,chat.firstChild)}
+ scroll()}
+function cleanMsg(m){
+ try{
+  if(!m||typeof m!=="object")return null;
+  const r=(m.r==="me"||m.r==="pkg")?m.r:"bot";
+  const ts=(typeof m.ts==="number"&&isFinite(m.ts))?m.ts:Date.now();
+  if(r==="pkg"){const p=m.p||{};const blocks=Array.isArray(p.blocks)?p.blocks.filter(b=>b&&typeof b.t==="string").slice(0,40).map(b=>({t:b.t.slice(0,6000),copy:b.copy!==false})):[];return {r:"pkg",ts:ts,p:{title:String(p.title||"").slice(0,200),blocks:blocks}}}
+  const t=typeof m.t==="string"?m.t.slice(0,6000):"";
+  if(!t)return null;
+  if(r==="me")return {r:"me",t:t,ts:ts};
+  const h=(typeof m.h==="string")?m.h.slice(0,12000):"";
+  return {r:"bot",t:t,h:h,ts:ts};
+ }catch(e){return null}}
+function migrateLegacy(html){
+ const out=[];
+ try{
+  const doc=new DOMParser().parseFromString(String(html),"text/html");
+  [...doc.body.children].forEach(n=>{
+   if(n.classList.contains("day"))return;
+   const ts=parseInt(n.getAttribute("data-ts")||"",10)||Date.now();
+   if(n.classList.contains("msg")){
+    const c=n.cloneNode(true);[...c.querySelectorAll(".ts,button,br")].forEach(x=>x.remove());
+    const t=(c.textContent||"").trim();if(!t)return;
+    out.push({r:n.classList.contains("me")?"me":"bot",t:t,h:"",ts:ts});
+   }else if(n.classList.contains("pkg")){
+    const ti=(n.querySelector("h3")||{}).textContent||"";
+    const blocks=[...n.querySelectorAll(".blk")].map(b=>({t:(b.textContent||""),copy:true}));
+    out.push({r:"pkg",ts:ts,p:{title:ti,blocks:blocks}});
+   }
+  });
+ }catch(e){}
+ return out.slice(-CAP_STORE)}
+function load(){
+ try{
+  const raw=window.__chat;if(!raw)return;
+  const str=String(raw).trim();
+  if(str.charAt(0)==="["){let arr=null;try{arr=JSON.parse(str)}catch(e){}
+   if(Array.isArray(arr)){HIST=arr.map(cleanMsg).filter(Boolean).slice(-CAP_STORE);SHOW=CAP_DOM;renderAll();return}}
+  if(str.charAt(0)==="<"){HIST=migrateLegacy(str).map(cleanMsg).filter(Boolean);SHOW=CAP_DOM;renderAll();return}
+ }catch(e){}}
 function scroll(){chat.scrollTop=chat.scrollHeight}
-function save(){try{trimChat();window.VAULT.saveChat(chat.innerHTML)}catch(e){}}
-function load(){try{if(window.__chat)chat.innerHTML=window.__chat}catch(e){}}
 
 function hanetPkg(name,fem){
  const voc=fem?"عليكي":"عليك", wish=fem?"بتتمنيه":"بتتمنى", joy=fem?"وتفرحي":"وتفرح";
@@ -155,7 +225,7 @@ function send(preset){const v=preset||inp.value;if(!v.trim())return;
  addMe(v);if(!preset)inp.value="";setTimeout(()=>reply(v),350)}
 function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).forEach(p=>{const s=document.createElement("div");s.className="sec";s.innerHTML="<h4>"+p.name+" — "+p.kind+"</h4><ul>"+p.rules.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(s)});const g=document.createElement("div");g.className="sec";g.innerHTML="<h4>القوانين العامة</h4><ul>"+K.general.map(r=>"<li>"+r+"</li>").join("")+"</ul>";b.appendChild(g);const sc=document.createElement("div");sc.className="sec";sc.innerHTML="<h4>المواعيد</h4><ul><li>"+K.schedule+"</li></ul>";b.appendChild(sc); const bk=document.createElement("div");bk.className="sec";
  bk.innerHTML="<h4>النسخة الاحتياطية</h4>";
- const bkw=document.createElement("div");bkw.style.cssText="font-size:11.5px;color:#ffcc80;line-height:1.8;margin-bottom:8px";bkw.textContent="الملف فيه شاتك وإعداداتك ومفتاح جوجل بتاعك. خليه على موبايلك ومتبعتوش لحد.";bk.appendChild(bkw);
+ const bkw=document.createElement("div");bkw.style.cssText="font-size:11.5px;color:#ffcc80;line-height:1.8;margin-bottom:8px";bkw.textContent="النسخة بتتشفّر بكلمة السر بتاعتك، ومفتاح جوجل مش جواها — لو رجعتها على موبايل تاني هتحط المفتاح تاني. الشات بيتحفظ لآخر ١٠٠٠ رسالة، والشاشة بتعرض آخر ٣٠٠؛ لو عايز الأقدم دوس «عرض الأقدم». خلي الملف على موبايلك ومتبعتوش لحد.";bk.appendChild(bkw);
  const bkr=document.createElement("div");bkr.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px";
  const be=document.createElement("button");be.className="copy";be.style.marginTop="0";be.textContent="نزّل نسخة";
  const bi=document.createElement("button");bi.className="copy";bi.style.marginTop="0";bi.textContent="استرجع من ملف";
@@ -163,7 +233,7 @@ function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).fo
  bkr.appendChild(be);bkr.appendChild(bi);bkr.appendChild(fin);bk.appendChild(bkr);
  const bst=document.createElement("div");bst.style.cssText="font-size:11.5px;color:#8696a0;line-height:1.8";bk.appendChild(bst);
  be.onclick=async()=>{be.disabled=true;bst.style.color="#8696a0";bst.textContent="بجهز الملف…";
-  try{const nm=await bkExport();bst.style.color="#00a884";bst.textContent="اتنزل: "+nm}catch(e){bst.style.color="#ff8a80";bst.textContent="مقدرتش أعمل النسخة: "+String((e&&e.message)||e)}
+  try{const nm=await bkExport();bst.style.color="#00a884";bst.textContent="اتنزل: "+((nm&&nm.name)||"")}catch(e){bst.style.color="#ff8a80";bst.textContent="مقدرتش أعمل النسخة: "+String((e&&e.message)||e)}
   be.disabled=false};
  bi.onclick=()=>{fin.value="";fin.click()};
  fin.onchange=()=>{const f=fin.files&&fin.files[0];if(!f)return;
@@ -421,19 +491,29 @@ function dlFile(name,text){
  setTimeout(()=>{try{a.remove();URL.revokeObjectURL(u)}catch(e){}},2000);
 }
 async function bkExport(){
- const o={v:1,at:new Date().toISOString(),chat:(document.getElementById("chat")||{}).innerHTML||"",set:{}};
- for(const k of BKEYS){try{const v=await window.VAULT.get(k);if(v!==null&&v!==undefined&&v!=="")o.set[k]=v}catch(e){}}
+ const o={app:"disha",v:2,at:new Date().toISOString(),keys:{},chat:HIST.slice(-CAP_STORE)};
+ for(const k of BKEYS){if(k==="gk")continue;try{const v=await window.VAULT.get(k);if(v!==null&&v!==undefined&&v!=="")o.keys[k]=v}catch(e){}}
+ const e=await window.VAULT.bkEncrypt(JSON.stringify(o));
  const d=new Date();const nm="disha-backup-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
- dlFile(nm,JSON.stringify(o));
- return nm;
+ const json=JSON.stringify({app:"disha",v:2,at:o.at,enc:e});
+ dlFile(nm,json);
+ return {name:nm,json:json};
 }
 async function bkImport(txt){
- let o=null;try{o=JSON.parse(txt)}catch(e){return "الملف مش سليم."}
- if(!o||typeof o!=="object")return "الملف مش سليم.";
+ let f=null;try{f=JSON.parse(String(txt))}catch(e){return "الملف مش سليم."}
+ if(!f||typeof f!=="object"||f.app!=="disha")return "الملف ده مش نسخة من مساعد ديشا.";
+ if(!f.enc||typeof f.enc!=="object"||typeof f.enc.i!=="string"||typeof f.enc.c!=="string"||typeof f.enc.s!=="string")return "النسخة ناقصة أو مش متشفرة.";
+ let inner=null;
+ try{inner=JSON.parse(await window.VAULT.bkDecrypt(f.enc))}catch(e){return "مقدرتش أفتح النسخة — غالبًا معمولة بكلمة سر تانية."}
+ if(!inner||typeof inner!=="object"||inner.app!=="disha")return "جوه الملف مش نسخة صالحة.";
  let n=0;
- if(o.set&&typeof o.set==="object"){for(const k of BKEYS){if(o.set[k]!==undefined){try{await window.VAULT.put(k,String(o.set[k]));n++}catch(e){}}}}
- if(typeof o.chat==="string"&&o.chat.length){try{await window.VAULT.saveChat(o.chat)}catch(e){};try{window.__chat=o.chat}catch(e){}}
- return "اتسترجع "+(n?n+" إعداد":"الشات")+" — هعمل تحديث.";
+ const ks=(inner.keys&&typeof inner.keys==="object")?inner.keys:{};
+ for(const k of BKEYS){if(k==="gk")continue;if(typeof ks[k]==="string"&&ks[k]!==""){try{await window.VAULT.put(k,ks[k]);n++}catch(e){}}}
+ let cn=0;
+ if(Array.isArray(inner.chat)){const clean=inner.chat.map(cleanMsg).filter(Boolean).slice(-CAP_STORE);cn=clean.length;
+  try{await window.VAULT.saveChat(JSON.stringify(clean));window.__chat=JSON.stringify(clean)}catch(e){}}
+ if(!n&&!cn)return "النسخة فيها إعدادات من غير شات.";
+ return "اتسترجع "+(n?n+" إعداد":"")+(cn?(n?" و":"")+cn+" رسالة":"")+" — هعمل تحديث.";
 }
 const TTSV=[
  {n:"صوت الموبايل",v:"device",d:"صوت الموبايل العربي، بيشتغل فورًا ومن غير إنترنت (الافتراضي)."},
@@ -574,7 +654,7 @@ async function ttsPlay(text,btn){
  if(btn){btn.disabled=false;btn.textContent=old}
 }
 
-function finalizeBot(d,text){const sT=String(text);if(sT.length>320||(sT.length>200&&/\n/.test(sT))){d.innerHTML=fmtMsg(sT)}else{d.textContent=sT};stamp(d);const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
+function finalizeBot(d,text){const sT=String(text);const hH=(sT.length>320||(sT.length>200&&/\n/.test(sT)))?fmtMsg(sT):"";if(hH){d.innerHTML=hH}else{d.textContent=sT};d.dataset.raw=sT;if(d._m){d._m.t=sT;d._m.h=hH};stamp(d);const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
 function aiBubble(text){const d=document.createElement("div");d.className="msg bot";chat.appendChild(d);return finalizeBot(d,text)}
 function aiSpeak(t){if(!window.speechSynthesis){addBot("المتصفح مش بيدعم الصوت.");return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
 function splitHeard(t){
