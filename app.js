@@ -1,5 +1,5 @@
 /* مساعد ديشا — المرحلة 2 (v9): شات حر بالعربي + رسايل صوتية مفهومة + سياق الشغل. كله على موبايله، مجاني بالكامل، مفيش أي فلوس */
-const APP_V=30;try{window.__APP_V=APP_V}catch(e){}
+const APP_V=31;try{window.__APP_V=APP_V}catch(e){}
 const K = {
 pages: {
  ushaq:{name:"عشاق الابتهالات",kind:"ريلز تواشيح",rules:["صورة 2K ثابتة واحدة بزوم-إن بطيء من Flow، ممنوع فيديو متحرك","طابِق وقت اليوم: ليل بليل ونهار بنهار (صور + مؤثرات + توشيح)","الصوت: التوشيح + مؤثرات خفيفة بس","كلمات على الشاشة بس لو متزامنة بالظبط، وإلا من غير نص","اللوجو الأبيض صغير في النص تحت","أقل من دقيقة (~30 ث)، نوّع التواشيح","كابشن + هاشتاجات + 3 تعليقات ثابتة + رد ديني على التعليقات","الجمعة ومناسبات: محتوى خاص"],tags:"#عشاق_الابتهالات #ابتهالات #تواشيح #دعاء #طمأنينة"},
@@ -42,7 +42,17 @@ function stamp(el){
 const CAP_STORE=1000,CAP_DOM=300;
 let HIST=[],SHOW=CAP_DOM;
 function safeRich(x){const e=escH(String(x));return e.replace(/&lt;(\/?)(b|i|br)\s*\/?&gt;/gi,"<$1$2>")}
-function addSpeak(d,t){if(!t)return null;const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=t;d.appendChild(document.createElement("br"));d.appendChild(b);return b}
+function copyTxt(t,btn){
+ const done=()=>{if(!btn)return;const o=btn.textContent;btn.textContent="اتنسخ";setTimeout(()=>{try{btn.textContent=o}catch(e){}},1200)};
+ const fb=()=>{try{const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;top:-40px;opacity:0";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done()}catch(e){}};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()}catch(e){fb()}}
+function addSpeak(d,t){
+ if(!t)return null;
+ const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=t;
+ d.appendChild(document.createElement("br"));d.appendChild(b);
+ const c=document.createElement("button");c.className="copy";c.textContent="انسخ";c.style.marginTop="5px";c.style.marginInlineStart="6px";
+ c.onclick=()=>copyTxt(t,c);d.appendChild(c);
+ return b}
 function botNode(m,quiet){
  const d=document.createElement("div");d.className="msg bot";
  if(m.h){d.innerHTML=safeRich(m.h)}else{d.textContent=m.t}
@@ -239,7 +249,11 @@ function buildKb(){const b=$("#kbBody");b.innerHTML="";Object.values(K.pages).fo
  fin.onchange=()=>{const f=fin.files&&fin.files[0];if(!f)return;
   bst.style.color="#8696a0";bst.textContent="بقرا الملف…";
   const fr=new FileReader();
-  fr.onload=async()=>{const msg=await bkImport(String(fr.result||""));bst.textContent=msg;bst.style.color=msg.indexOf("اتسترجع")===0?"#00a884":"#ff8a80";if(msg.indexOf("اتسترجع")===0)setTimeout(()=>{try{location.reload()}catch(e){}},1200)};
+  fr.onload=async()=>{const txt=String(fr.result||"");
+   let ok=false;try{const o=JSON.parse(txt);ok=!!(o&&o.app==="disha"&&o.enc&&o.enc.c)}catch(e){}
+   if(!ok){bst.style.color="#ff8a80";bst.textContent="الملف ده مش نسخة من مساعد ديشا.";return}
+   if(!confirm("الاسترجاع هيستبدل الشات اللي على الموبايل باللي في الملف. تكمل؟")){bst.style.color="#8696a0";bst.textContent="اتلغى الاسترجاع، مفيش حاجة اتغيرت.";return}
+   const msg=await bkImport(txt);bst.textContent=msg;bst.style.color=msg.indexOf("اتسترجع")===0?"#00a884":"#ff8a80";if(msg.indexOf("اتسترجع")===0)setTimeout(()=>{try{location.reload()}catch(e){}},1200)};
   fr.onerror=()=>{bst.style.color="#ff8a80";bst.textContent="مقدرتش أقرا الملف."};
   fr.readAsText(f)};
  b.appendChild(bk);
@@ -653,7 +667,7 @@ async function ttsPlay(text,btn){
  if(btn){btn.disabled=false;btn.textContent=old}
 }
 
-function finalizeBot(d,text){const sT=String(text);const hH=(sT.length>320||(sT.length>200&&/\n/.test(sT)))?fmtMsg(sT):"";if(hH){d.innerHTML=hH}else{d.textContent=sT};d.dataset.raw=sT;if(d._m){d._m.t=sT;d._m.h=hH};stamp(d);const b=document.createElement("button");b.className="copy";b.textContent="اسمع";b.style.marginTop="5px";b.dataset.speak=text;d.appendChild(document.createElement("br"));d.appendChild(b);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
+function finalizeBot(d,text){const sT=String(text);const hH=(sT.length>320||(sT.length>200&&/\n/.test(sT)))?fmtMsg(sT):"";if(hH){d.innerHTML=hH}else{d.textContent=sT};d.dataset.raw=sT;if(d._m){d._m.t=sT;d._m.h=hH};stamp(d);const b=addSpeak(d,sT);scroll();save();(async()=>{try{if(await autoOn())ttsPlay(text,b);else prefetch0(text)}catch(e){}})();return d}
 function aiBubble(text){const d=document.createElement("div");d.className="msg bot";chat.appendChild(d);return finalizeBot(d,text)}
 function aiSpeak(t){if(!window.speechSynthesis){addBot("المتصفح مش بيدعم الصوت.");return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
 function splitHeard(t){
