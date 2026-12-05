@@ -1,5 +1,5 @@
 (()=>{
-const APP_V=27;
+const APP_V=28;
 const $=s=>document.querySelector(s),E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s="";u=new Uint8Array(u);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -9,7 +9,7 @@ let KEY=null,SALT=null,timer=null;
 async function derive(pw,salt){const m=await crypto.subtle.importKey("raw",E.encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:ITER,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function enc(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,E.encode(data));return {i:b64(iv),c:b64(c)}}
 async function dec(key,o){return D.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(o.i)},key,ub(o.c)))}
-window.VAULT={async put(n,val){if(!KEY)throw 0;localStorage.setItem("dk_"+n,val?JSON.stringify(await enc(KEY,val)):"")},async get(n){const c=localStorage.getItem("dk_"+n);if(!c||!KEY)return null;try{return await dec(KEY,JSON.parse(c))}catch(e){return null}},saveChat(html){clearTimeout(timer);timer=setTimeout(async()=>{if(!KEY)return;try{const o=await enc(KEY,html);localStorage.setItem("dc",JSON.stringify(o))}catch(e){}},400)}};
+window.VAULT={async put(n,val){if(!KEY)throw 0;localStorage.setItem("dk_"+n,val?JSON.stringify(await enc(KEY,val)):"")},async get(n){const c=localStorage.getItem("dk_"+n);if(!c||!KEY)return null;try{return await dec(KEY,JSON.parse(c))}catch(e){return null}},saveChat(html){clearTimeout(timer);timer=setTimeout(async()=>{if(!KEY)return;try{const o=await enc(KEY,html);localStorage.setItem("dc",JSON.stringify(o))}catch(e){}},400)},async bkEncrypt(txt){if(!KEY)throw new Error("locked");const o=await enc(KEY,txt);return {s:b64(SALT),i:o.i,c:o.c}},async bkDecrypt(o){if(!KEY)throw new Error("locked");if(!o||!o.i||!o.c)throw new Error("bad");return dec(KEY,o)},async bkDecryptPw(pw,o){if(!o||!o.i||!o.c||!o.s)throw new Error("bad");const k=await derive(String(pw),ub(o.s));return dec(k,o)}};
 
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open("disha-vault",1);q.onupgradeneeded=()=>q.result.createObjectStore("a");q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
 async function idbPut(k,v){const d=await idb();return new Promise((r,j)=>{const t=d.transaction("a","readwrite");t.objectStore("a").put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})}
